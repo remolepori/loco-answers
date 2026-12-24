@@ -42,38 +42,37 @@ class Score {
             "the", "of", "a", "an", "?", "&", "and", ",", "in", "-", ""));
 
     final int[] values;
-    /** One line per option for the user, e.g. "new(3) york(2) =(6)". */
+    /** One line per option for the user, e.g. "new(3) york(2) =(2)". */
     final String[] labels;
 
     Score(String text, List<String> options) {
         int n = options.size();
         values = new int[n];
         labels = new String[n];
-        int[] wordHits = new int[n];
-        boolean[] multiWord = new boolean[n];
+        double[] wordHits = new double[n]; // the average word of an option
 
         for (int i = 0; i < n; i++) {
-            String[] words = options.get(i).split("\\s+");
+            int words = 0;
             StringBuilder label = new StringBuilder();
-            for (String word : words) {
+            for (String word : options.get(i).split("\\s+")) {
                 label.append(word);
                 if (!FILL_WORDS.contains(word)) {
                     int hits = count(word, text);
                     wordHits[i] += hits;
+                    words++;
                     label.append('(').append(hits).append(')');
                 }
                 label.append(' ');
             }
             labels[i] = label.toString();
-            multiWord[i] = words.length > 1;
-            values[i] = multiWord[i] ? count(options.get(i), text) : wordHits[i];
+            values[i] = count(options.get(i), text);
+            wordHits[i] /= Math.max(words, 1);
         }
 
-        // Whole options do not tell them apart, so compare the single words.
-        if (allEqual(values)) System.arraycopy(wordHits, 0, values, 0, n);
-
+        boolean onlyWords = allEqual(values); // whole options do not tell them apart
         for (int i = 0; i < n; i++) {
-            if (multiWord[i] && wordHits[i] != 0) values[i] *= wordHits[i];
+            // The mean of both, so that an option of two words gets no more points than one of one word.
+            values[i] = (int) (onlyWords ? wordHits[i] : Math.sqrt(values[i] * wordHits[i]));
             labels[i] += "=(" + values[i] + ")";
         }
     }

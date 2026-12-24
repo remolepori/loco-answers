@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.Arrays;
+import java.util.Collections;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.model.Question;
@@ -94,9 +95,29 @@ public class EngineTest {
 
     @Test
     public void positionDoesNotChangeTheScore() {
-        String page = "new york new york new york city oslo oslo oslo oslo";
+        String page = "new york new york new york city oslo oslo";
         assertEquals(3, engine(page, "", "q", "paris", "rome", "oslo", "new york").search());
         assertEquals(0, engine(page, "", "q", "new york", "rome", "oslo", "paris").search());
+    }
+
+    @Test
+    public void optionOfTwoWordsGetsNoBonus() {
+        String page = "united states united states united arab emirates states " + repeat("canada ", 4);
+        Engine engine = engine(page, "", "longest coastline?", "Canada", "United States", "Mexico");
+        assertEquals(0, engine.search());
+        assertArrayEquals(new String[]{"canada(4) =(4)", "united(3) states(3) =(2)", "mexico(0) =(0)"}, engine.getLabels());
+    }
+
+    /** Nobody writes the first name every time. One hit of one word alone is only chance. */
+    @Test
+    public void wordsCountIfNoOptionIsThereAsAWhole() {
+        String[] options = {"Dan Brown", "J.K. Rowling", "Stephen King"};
+        assertEquals(1, engine("rowling, says rowling", "", "who wrote it?", options).search());
+        assertEquals(Engine.NO_ANSWER, engine("brown dogs", "", "who wrote it?", options).search());
+    }
+
+    private static String repeat(String text, int times) {
+        return String.join("", Collections.nCopies(times, text));
     }
 
     @Test
