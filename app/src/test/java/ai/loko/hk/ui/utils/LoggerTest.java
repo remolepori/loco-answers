@@ -33,6 +33,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 
+import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.balsikandar.crashreporter.R;
@@ -44,10 +45,12 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
@@ -67,10 +70,20 @@ public class LoggerTest {
         Notification notification = shadowOf(manager).getAllNotifications().get(0);
         assertNotNull(manager.getNotificationChannel(notification.getChannelId()));
 
-        CrashReporterActivity activity = Robolectric.buildActivity(CrashReporterActivity.class,
-                shadowOf(notification.contentIntent).getSavedIntent()).setup().get();
-        assertEquals(1, ((RecyclerView) activity.findViewById(R.id.exceptionRecyclerView)).getAdapter().getItemCount());
-        assertEquals(0, ((RecyclerView) activity.findViewById(R.id.crashRecyclerView)).getAdapter().getItemCount());
+        ActivityController<CrashReporterActivity> activity = Robolectric.buildActivity(CrashReporterActivity.class,
+                shadowOf(notification.contentIntent).getSavedIntent()).setup();
+        assertReportIsInFront(activity);
+        activity.recreate(); // the user turns the phone
+        assertReportIsInFront(activity);
+    }
+
+    /** The list that the user sees has the report, the other one is empty. */
+    private static void assertReportIsInFront(ActivityController<CrashReporterActivity> activity) {
+        List<Fragment> lists = activity.get().getSupportFragmentManager().getFragments();
+        assertEquals(2, lists.size());
+        for (Fragment list : lists) {
+            assertEquals(list.getUserVisibleHint() ? 1 : 0, ((RecyclerView) list.getView()).getAdapter().getItemCount());
+        }
     }
 
     @Test

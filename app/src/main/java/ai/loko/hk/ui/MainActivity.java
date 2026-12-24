@@ -29,7 +29,6 @@
 package ai.loko.hk.ui;
 
 import android.Manifest;
-import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.ConnectivityManager;
@@ -151,7 +150,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void startFloatingWindow() {
 
-        if (isServiceRunning(Floating.class)) {
+        if (Floating.question != null) {
             startStopBtnLegacy.setText(R.string.start);
             startStopBtnLegacy.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
             stopService(mFloatingIntent);
@@ -200,16 +199,6 @@ public class MainActivity extends AppCompatActivity {
             return super.onOptionsItemSelected(item);
         }
         return true;
-    }
-
-    private boolean isServiceRunning(Class<?> serviceClass) {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (serviceClass.getName().equals(service.service.getClassName())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     public boolean isAccessibilityEnabled() {
@@ -292,7 +281,7 @@ public class MainActivity extends AppCompatActivity {
             mAccessibilityPermissionBtn.setBackgroundColor(getResources().getColor(R.color.btnred));
         }
 
-        if (isServiceRunning(Floating.class)) {
+        if (Floating.question != null) {
             startStopBtnLegacy.setText(R.string.stop);
             startStopBtnLegacy.setBackgroundColor(getResources().getColor(R.color.btnred));
         } else {

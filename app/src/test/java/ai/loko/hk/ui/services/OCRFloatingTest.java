@@ -31,9 +31,9 @@ package ai.loko.hk.ui.services;
 import android.app.Application;
 import android.app.Notification;
 import android.app.NotificationManager;
-import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 
@@ -65,6 +65,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
@@ -95,11 +96,31 @@ public class OCRFloatingTest {
         Application app = RuntimeEnvironment.getApplication();
         NotificationManager notifications = app.getSystemService(NotificationManager.class);
         notifications.notify(1, new Notification.Builder(app, "stop").build());
-        for (Class<? extends Service> overlay : Arrays.asList(OCRFloating.class, Floating.class)) {
-            ServiceController<? extends Service> service = Robolectric.buildService(overlay, new Intent()).create();
-            assertEquals(2, shadowOf(notifications).size());
-            service.destroy();
-            assertEquals(1, shadowOf(notifications).size());
+        ServiceController<?> first = Robolectric.buildService(OCRFloating.class, new Intent()).create();
+        ServiceController<?> second = Robolectric.buildService(Floating.class, new Intent()).create();
+        assertEquals(3, shadowOf(notifications).size());
+        first.destroy();
+        assertEquals(2, shadowOf(notifications).size());
+        second.destroy();
+        assertEquals(1, shadowOf(notifications).size());
+    }
+
+    @Test
+    public void bothWindowsFollowTheFingerAndCloseFromTheNotification() throws Exception {
+        for (Class<? extends Overlay> overlay : Arrays.asList(OCRFloating.class, Floating.class)) {
+            Overlay service = Robolectric.buildService(overlay, new Intent()).create().get();
+            for (int[] touch : new int[][]{{MotionEvent.ACTION_DOWN, 10, 20}, {MotionEvent.ACTION_MOVE, 40, 90}}) {
+                service.window.findViewById(R.id.head).dispatchTouchEvent(MotionEvent.obtain(0, 0, touch[0], touch[1], touch[2], 0));
+            }
+            WindowManager.LayoutParams place = (WindowManager.LayoutParams) service.window.getLayoutParams();
+            assertEquals("30 170", place.x + " " + place.y); // it starts at 0 100
+
+            Notification own = shadowOf(service.getSystemService(NotificationManager.class)).getAllNotifications().get(0);
+            Intent stop = shadowOf(own.contentIntent).getSavedIntent();
+            assertEquals(overlay.getName(), stop.getComponent().getClassName());
+            service.onStartCommand(stop, 0, 2);
+            assertTrue(shadowOf(service).isStoppedBySelf());
+            service.onDestroy();
         }
     }
 

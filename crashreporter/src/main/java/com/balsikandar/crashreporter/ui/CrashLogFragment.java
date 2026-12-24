@@ -28,54 +28,48 @@
 
 package com.balsikandar.crashreporter.ui;
 
-import android.content.Context;
 import android.os.Bundle;
-import androidx.annotation.Nullable;
-
-import androidx.fragment.app.Fragment;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.balsikandar.crashreporter.R;
 import com.balsikandar.crashreporter.adapter.CrashLogAdapter;
-import com.balsikandar.crashreporter.utils.Constants;
 import com.balsikandar.crashreporter.utils.CrashUtil;
 
 /**
+ * The list of all reports with the same suffix in the file name.
  * Created by bali on 11/08/17.
  */
 
 public class CrashLogFragment extends Fragment {
 
-    private RecyclerView crashRecyclerView;
+    private static final String SUFFIX = "suffix";
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    public static CrashLogFragment newInstance(String suffix) {
+        Bundle arguments = new Bundle(); // Android keeps them when it makes the fragment again after a rotation
+        arguments.putString(SUFFIX, suffix);
+        CrashLogFragment fragment = new CrashLogFragment();
+        fragment.setArguments(arguments);
+        return fragment;
     }
 
     @Nullable
     @Override
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.crash_log, container, false);
-        crashRecyclerView = (RecyclerView) view.findViewById(R.id.crashRecyclerView);
-
-        return view;
+        return inflater.inflate(R.layout.crash_log, container, false);
     }
 
     @Override
     public void onResume() {
         super.onResume();
-        loadAdapter(getActivity(), crashRecyclerView);
-    }
-
-    private void loadAdapter(Context context, RecyclerView crashRecyclerView) {
-
-        CrashLogAdapter logAdapter = new CrashLogAdapter(context, CrashUtil.getReports(Constants.CRASH_SUFFIX));
-        crashRecyclerView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
-        crashRecyclerView.setAdapter(logAdapter);
+        RecyclerView list = (RecyclerView) getView();
+        list.setLayoutManager(new LinearLayoutManager(getActivity()));
+        list.setAdapter(new CrashLogAdapter(getActivity(), CrashUtil.getReports(getArguments().getString(SUFFIX))));
     }
 }

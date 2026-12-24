@@ -28,183 +28,50 @@
 
 package ai.loko.hk.ui.services;
 
-import android.annotation.SuppressLint;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.app.Service;
 import android.content.Intent;
-import android.graphics.PixelFormat;
-import android.os.Build;
-import android.os.IBinder;
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
-
-import android.view.Gravity;
-import android.view.LayoutInflater;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.WindowManager;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import com.dd.processbutton.iml.ActionProcessButton;
 
-import ai.loko.hk.ui.MainActivity;
 import ai.loko.hk.ui.activities.ForegroundActivity;
 import ai.loko.hk.ui.answers.Engine;
 import ai.loko.hk.ui.utils.Utils;
 import ui.R;
 
-import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
-import static android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE;
-
-
-public class Floating extends Service {
+/** Shows the answers that {@link ai.loko.hk.ui.Accessibility} finds. */
+public class Floating extends Overlay {
 
     public static final String EXTRA_LABELS = "labels";
     public static final String EXTRA_ANSWER = "answer";
     /** What the window shows an answer for. Null if it is closed, empty if it takes the next question it sees. */
     public static String question;
-    private static final int NOTIFICATION_ID = 1234;
-
-    ActionProcessButton getAnswer;//, wiki;
-    private NotificationManager notificationManager;
-    //public static boolean isGoogle = true;
-    private WindowManager mWindowManager;
-    private View mFloatingView;
-    private TextView[] options;
-
 
     public Floating() {
-    }
-
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
+        super(1234, "Trivia Hack most accurate answer");
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-        android.os.Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND + THREAD_PRIORITY_MORE_FAVORABLE);
-
-        LinearLayout linearLayout = new LinearLayout(this);
-        mFloatingView = LayoutInflater.from(this).inflate(R.layout.floating, linearLayout);
-
-        notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        //Add the view to the window.
-
-        notification();
-
-        int LAYOUT_FLAG;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-        } else {
-            LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_PHONE;
-        }
-
-        final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                LAYOUT_FLAG,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT);
-
-        //Specify the view position
-        params.gravity = Gravity.TOP | Gravity.START;        //Initially view will be added to top-left corner
-        params.x = 0;
-        params.y = 100;
-
-        //Add the view to the window
-        mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        if (mWindowManager != null) {
-            mWindowManager.addView(mFloatingView, params);
-        }
         question = "";
-
-        mFloatingView.findViewById(R.id.head).setOnTouchListener(new View.OnTouchListener() {
-            int initialX;
-            private int initialY;
-            private float initialTouchX;
-            private float initialTouchY;
-
-            @SuppressLint("ClickableViewAccessibility")
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        initialX = params.x;
-                        initialY = params.y;
-
-                        //get the touch location
-                        initialTouchX = event.getRawX();
-                        initialTouchY = event.getRawY();
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        //Calculate the X and Y coordinates of the view.
-                        params.x = initialX + (int) (event.getRawX() - initialTouchX);
-                        params.y = initialY + (int) (event.getRawY() - initialTouchY);
-
-
-                        //Update the layout with new X & Y coordinate
-                        mWindowManager.updateViewLayout(mFloatingView, params);
-                        return true;
-                }
-                return false;
-            }
-        });
-
-        //Button getAnswer = mFloatingView.findViewById(R.id.getanswer);
-        //Button wiki = mFloatingView.findViewById(R.id.wiki);
-        getAnswer = mFloatingView.findViewById(R.id.getanswer1);
-        //wiki = mFloatingView.findViewById(R.id.wiki1);
-
         getAnswer.setMode(ActionProcessButton.Mode.ENDLESS);
-        //wiki.setMode(ActionProcessButton.Mode.ENDLESS);
-
-        options = new TextView[]{
-                mFloatingView.findViewById(R.id.optionA),
-                mFloatingView.findViewById(R.id.optionB),
-                mFloatingView.findViewById(R.id.optionC)};
-
-        //answer = mFloatingView.findViewById(R.id.answer);
-
-        getAnswer.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                question = ""; // the user may ask the same question again
-                setAnswers();
-                getAnswer.setProgress(1);
-            }
+        getAnswer.setOnClickListener(v -> {
+            question = ""; // the user may ask the same question again
+            startActivity(new Intent(this, ForegroundActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            getAnswer.setProgress(1);
         });
-
     }
-
-
-    private void setAnswers() {
-        Intent i = new Intent(getApplicationContext(), ForegroundActivity.class);
-        i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(i);
-     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = null;
-
-        if (intent != null)
-            action = intent.getAction();
-        if (action != null && action.equalsIgnoreCase("search")) {
+        if (intent != null && "search".equals(intent.getAction())) {
             int answer = intent.getIntExtra(EXTRA_ANSWER, Engine.NO_ANSWER);
             Utils.showAnswer(options, intent.getStringArrayExtra(EXTRA_LABELS), answer);
             getAnswer.setProgress(0);
             if (answer == Engine.NO_ANSWER) {
                 Toast.makeText(this, R.string.no_answer_found, Toast.LENGTH_SHORT).show();
             }
-        } else if (action != null && action.equalsIgnoreCase("stop")) {
-            stopSelf();
         }
-
         return super.onStartCommand(intent, flags, startId);
     }
 
@@ -212,27 +79,5 @@ public class Floating extends Service {
     public void onDestroy() {
         super.onDestroy();
         question = null;
-        if (mFloatingView != null) mWindowManager.removeView(mFloatingView);
-        notificationManager.cancel(NOTIFICATION_ID); // not all, reports about errors must stay
-
-    }
-
-    private void notification() {
-        Intent i = new Intent(this, Floating.class);
-        i.setAction("stop");
-        PendingIntent pi = PendingIntent.getService(this, 0, i, 0);
-        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), 0);
-        NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(getApplicationContext(), "stop");
-        mBuilder.setContentText("Trivia Hack most accurate answer")
-                .setContentTitle("Tap to remove overlay screen")
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(pi)
-                .setSmallIcon(R.mipmap.ic_launcher_round)
-                .setOngoing(true).setAutoCancel(true)
-                .addAction(android.R.drawable.ic_menu_more, "Open Trivia Hack", pendingIntent);
-
-       // NotificationManager notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
-        notificationManager.notify(NOTIFICATION_ID, mBuilder.build());
     }
 }

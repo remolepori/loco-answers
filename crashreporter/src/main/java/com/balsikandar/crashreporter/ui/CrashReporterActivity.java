@@ -28,7 +28,6 @@
 
 package com.balsikandar.crashreporter.ui;
 
-import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import com.google.android.material.tabs.TabLayout;
@@ -45,13 +44,9 @@ import com.balsikandar.crashreporter.adapter.MainPagerAdapter;
 import com.balsikandar.crashreporter.utils.Constants;
 import com.balsikandar.crashreporter.utils.CrashUtil;
 import com.balsikandar.crashreporter.utils.FileUtils;
-import com.balsikandar.crashreporter.utils.SimplePageChangeListener;
 
 
 public class CrashReporterActivity extends AppCompatActivity {
-
-    private MainPagerAdapter mainPagerAdapter;
-    private int selectedTabPosition = 0;
 
     //region activity callbacks
     @Override
@@ -99,21 +94,8 @@ public class CrashReporterActivity extends AppCompatActivity {
 
     private void setupViewPager(ViewPager viewPager) {
         String[] titles = {getString(R.string.crashes), getString(R.string.exceptions)};
-        mainPagerAdapter = new MainPagerAdapter(getSupportFragmentManager(), titles);
-        viewPager.setAdapter(mainPagerAdapter);
-
-        viewPager.addOnPageChangeListener(new SimplePageChangeListener() {
-            @Override
-            public void onPageSelected(int position) {
-                selectedTabPosition = position;
-            }
-        });
-
-        Intent intent = getIntent();
-        if (intent != null && !intent.getBooleanExtra(Constants.LANDING, false)) {
-            selectedTabPosition = 1;
-        }
-        viewPager.setCurrentItem(selectedTabPosition);
+        viewPager.setAdapter(new MainPagerAdapter(getSupportFragmentManager(), titles));
+        viewPager.setCurrentItem(getIntent().getBooleanExtra(Constants.LANDING, false) ? 0 : 1);
     }
 
     private String getApplicationName() {

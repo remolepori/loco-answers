@@ -28,28 +28,12 @@
 
 package ai.loko.hk.ui.services;
 
-import android.annotation.SuppressLint;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
-import android.app.Service;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.os.AsyncTask;
-import android.os.Build;
-import android.os.IBinder;
-import android.view.Gravity;
-import android.view.LayoutInflater;
-import android.view.MotionEvent;
 import android.view.View;
-import android.view.WindowManager;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
-
-import androidx.core.app.NotificationCompat;
-import androidx.core.app.NotificationManagerCompat;
 
 import com.dd.processbutton.iml.ActionProcessButton;
 
@@ -57,7 +41,6 @@ import java.io.File;
 import java.util.Collections;
 import java.util.List;
 
-import ai.loko.hk.ui.MainActivity;
 import ai.loko.hk.ui.answers.Engine;
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.model.Question;
@@ -72,98 +55,29 @@ import ui.R;
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 import static android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE;
 
-
-public class OCRFloating extends Service {
+/** Takes a screenshot, reads the question in it and shows the answer. */
+public class OCRFloating extends Overlay {
 
     public static final String EXTRA_OPTION_COUNT = "optionCount";
     /** Number of options the running overlay looks for, 0 if it is not running. */
     public static int runningOptionCount = 0;
-    private static final int NOTIFICATION_ID = 1545;
-
-    ActionProcessButton getAnswer;
 
     /** Where the question and its options are on the screen. */
     private Rect area;
-    private NotificationManagerCompat notificationManager;
-    private WindowManager mWindowManager;
-    private View mFloatingView;
-    private TextView[] options;
-    private WindowManager.LayoutParams params;
     private Screenshotter screenshotter;
     private TextReader textReader;
     /** The settings that {@link #textReader} was made for. */
     private String textReaderSettings;
     private int optionCount = 3;
 
+    public OCRFloating() {
+        super(1545, "Trivia Hack: Committed to speed and performance :)");
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
-        android.os.Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND + THREAD_PRIORITY_MORE_FAVORABLE);
-        notificationManager = NotificationManagerCompat.from(this);
-
-        mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
-        mFloatingView = LayoutInflater.from(this).inflate(R.layout.floating, new LinearLayout(this));
-        notification();
-        int LAYOUT_FLAG;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-        } else {
-            LAYOUT_FLAG = WindowManager.LayoutParams.TYPE_PHONE;
-        }
-
-        params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                LAYOUT_FLAG,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT);
-
-        params.gravity = Gravity.TOP | Gravity.LEFT;
-        params.x = 0;
-        params.y = 100;
-
-        if (mWindowManager != null) {
-            mWindowManager.addView(mFloatingView, params);
-        }
-
-        mFloatingView.findViewById(R.id.head).setOnTouchListener(new View.OnTouchListener() {
-            int initialX;
-            private int initialY;
-            private float initialTouchX;
-            private float initialTouchY;
-
-            @SuppressLint("ClickableViewAccessibility")
-            @Override
-            public boolean onTouch(View v, MotionEvent event) {
-                switch (event.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        initialX = params.x;
-                        initialY = params.y;
-                        initialTouchX = event.getRawX();
-                        initialTouchY = event.getRawY();
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        //Calculate the X and Y coordinates of the view.
-                        params.x = initialX + (int) (event.getRawX() - initialTouchX);
-                        params.y = initialY + (int) (event.getRawY() - initialTouchY);
-
-                        //Update the layout with new X & Y coordinate
-                        mWindowManager.updateViewLayout(mFloatingView, params);
-                        return true;
-                }
-                return false;
-            }
-        });
-
-        getAnswer = mFloatingView.findViewById(R.id.getanswer1);
         getAnswer.setMode(ActionProcessButton.Mode.PROGRESS);
-
-        options = new TextView[]{
-                mFloatingView.findViewById(R.id.optionA),
-                mFloatingView.findViewById(R.id.optionB),
-                mFloatingView.findViewById(R.id.optionC),
-                mFloatingView.findViewById(R.id.optionD)};
-
         openTextReader();
 
         screenshotter = new Screenshotter(getApplicationContext(), bitmap -> {
@@ -199,48 +113,22 @@ public class OCRFloating extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && "stop".equalsIgnoreCase(intent.getAction())) {
-            stopSelf();
-        } else if (intent != null) {
+        super.onStartCommand(intent, flags, startId);
+        if (intent != null && intent.hasExtra(EXTRA_OPTION_COUNT)) {
             optionCount = intent.getIntExtra(EXTRA_OPTION_COUNT, 3);
             runningOptionCount = optionCount;
-            mFloatingView.findViewById(R.id.rowD).setVisibility(optionCount == 4 ? View.VISIBLE : View.GONE);
+            window.findViewById(R.id.rowD).setVisibility(optionCount == 4 ? View.VISIBLE : View.GONE);
         }
         // A restart by the system would have no permission for screenshots.
         return START_NOT_STICKY;
     }
 
-    private void notification() {
-        Intent i = new Intent(this, OCRFloating.class);
-        i.setAction("stop");
-        PendingIntent pi = PendingIntent.getService(this, 0, i, 0);
-        PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), 0);
-        NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(getApplicationContext(), "stop");
-        mBuilder.setContentText("Trivia Hack: Committed to speed and performance :)")
-                .setContentTitle("Tap to remove overlay screen")
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(pi)
-                .setSmallIcon(R.mipmap.ic_launcher_round)
-                .setOngoing(true).setAutoCancel(true)
-                .addAction(android.R.drawable.ic_menu_more, "Open Trivia Hack", pendingIntent);
-
-        notificationManager.notify(NOTIFICATION_ID, mBuilder.build());
-
-    }
-
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (mFloatingView != null) mWindowManager.removeView(mFloatingView);
-        notificationManager.cancel(NOTIFICATION_ID); // not all, reports about errors must stay
         runningOptionCount = 0;
         screenshotter.close();
         AsyncTask.execute(textReader::close);
-    }
-
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
     }
 
     private class ProcessImageAndSearch extends AsyncTask<Bitmap, Integer, Integer> {
