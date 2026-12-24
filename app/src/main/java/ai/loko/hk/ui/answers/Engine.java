@@ -28,6 +28,8 @@
 
 package ai.loko.hk.ui.answers;
 
+import android.util.Log;
+
 import org.jsoup.Connection;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -80,6 +82,8 @@ public class Engine {
                 labels = score.labels;
                 // Not after a tie: the numbers help the user more than the weaker second engine.
                 if (score.isUseful()) return score.best(negative);
+            } catch (IOException e) {
+                Log.w("Engine", e.toString()); // normal, reports about it would hide the real errors
             } catch (Exception e) {
                 Logger.logException(e);
             }

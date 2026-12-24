@@ -31,6 +31,7 @@ package ai.loko.hk.ui.answers;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.shadows.ShadowLog;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -153,6 +154,12 @@ public class EngineTest {
         Engine engine = engine(null, null, "q", "lion", "tiger", "bear");
         assertEquals(Engine.NO_ANSWER, engine.search());
         assertArrayEquals(new String[]{"lion", "tiger", "bear"}, engine.getLabels());
+    }
+
+    @Test
+    public void refusedSearchIsOnlyLogged() {
+        engine(null, null, "q", "lion", "tiger", "bear").search();
+        assertEquals(2, ShadowLog.getLogsForTag("Engine").size());
     }
 
     @Test
