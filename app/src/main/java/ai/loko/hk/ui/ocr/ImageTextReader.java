@@ -50,6 +50,7 @@ import ai.loko.hk.ui.utils.Logger;
 public class ImageTextReader implements TextReader {
 
     private final TextRecognizer textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
+    private boolean closed;
 
     @Override
     public boolean isReady() {
@@ -58,6 +59,7 @@ public class ImageTextReader implements TextReader {
 
     @Override
     public synchronized List<String> read(Bitmap image) {
+        if (closed) return Collections.emptyList(); // ML Kit would fail, and the user would get an error report
         List<Text.Line> lines = new ArrayList<>();
         try {
             Text text = Tasks.await(textRecognizer.process(InputImage.fromBitmap(image, 0)));
@@ -80,6 +82,7 @@ public class ImageTextReader implements TextReader {
 
     @Override
     public synchronized void close() {
+        closed = true;
         textRecognizer.close();
     }
 }

@@ -78,26 +78,30 @@ public class ImageTextReaderTest {
                 block(line("Mars", 200, 60), line("Pluto", 0, 90)),
                 block(line("Venus", 0, 60)),
                 block(line("Which planet?", 0, 10)))));
-        assertEquals(Arrays.asList("Which planet?", "Venus", "Mars", "Pluto"), read());
+        ImageTextReader reader = new ImageTextReader();
+        assertEquals(Arrays.asList("Which planet?", "Venus", "Mars", "Pluto"), read(reader));
 
         Data.FAST_MODE_FOR_OCR = true;
         try {
-            assertEquals(Arrays.asList("Mars", "Pluto", "Venus", "Which planet?"), read());
+            assertEquals(Arrays.asList("Mars", "Pluto", "Venus", "Which planet?"), read(reader));
         } finally {
             Data.FAST_MODE_FOR_OCR = false;
         }
+
+        reader.close(); // the user can close the window between the screenshot and the reading
+        assertEquals(Collections.emptyList(), read(reader));
     }
 
     @Test
     public void failureGivesNoLines() throws Exception {
         FakeMlKit.answer = Tasks.forException(new MlKitException("broken", MlKitException.INTERNAL));
-        assertEquals(Collections.emptyList(), read());
+        assertEquals(Collections.emptyList(), read(new ImageTextReader()));
     }
 
     /** Like in the app, because nobody may wait on the main thread. */
-    private static List<String> read() throws Exception {
+    private static List<String> read(ImageTextReader reader) throws Exception {
         Bitmap image = Bitmap.createBitmap(300, 100, Bitmap.Config.ARGB_8888);
-        FutureTask<List<String>> task = new FutureTask<>((Callable<List<String>>) () -> new ImageTextReader().read(image));
+        FutureTask<List<String>> task = new FutureTask<>((Callable<List<String>>) () -> reader.read(image));
         new Thread(task).start();
         return task.get();
     }
