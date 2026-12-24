@@ -54,13 +54,16 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
     private ImageReader imageReader;
     private MediaProjection mediaProjection;
     private long openedAt;
+    private boolean maybeEnded;
     /** The user, the lock screen or another app can end the projection at any time. */
     private final MediaProjection.Callback endListener = new MediaProjection.Callback() {
         @Override
         public void onStop() {
-            // shortcut: up to Android 14 a new projection also hears about the end of the one it replaces, so a
-            // real end in these two seconds goes unnoticed, open it again after a missing image if that happens.
-            if (SystemClock.elapsedRealtime() - openedAt < 2_000) return;
+            // Up to Android 14 a new projection also hears about the end of the one it replaces.
+            if (SystemClock.elapsedRealtime() - openedAt < 2_000) {
+                maybeEnded = true; // it was our own end if no image arrives
+                return;
+            }
             boolean waiting = imageReader != null;
             close();
             if (waiting) callback.onScreenshot(null);
@@ -80,6 +83,7 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
     private void open() {
         mediaProjection = MediaProjectionHelper.getMediaProjection(context);
         openedAt = SystemClock.elapsedRealtime();
+        maybeEnded = false;
         mediaProjection.registerCallback(endListener, null);
         virtualDisplay = mediaProjection.createVirtualDisplay(
                 "Screenshotter",
@@ -92,6 +96,7 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
 
     /** Takes one screenshot in the full resolution of the screen, like a screenshot of the system. */
     public void takeScreenshot() {
+        if (imageReader != null && maybeEnded) close();
         closeImage(); // the last screenshot may never have arrived
         try {
             // shortcut: if somebody ended the projection, Android 14 asks the user again and this
@@ -122,6 +127,7 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
         bitmap.copyPixelsFromBuffer(plane.getBuffer().rewind());
         image.close();
         closeImage();
+        maybeEnded = false;
         callback.onScreenshot(bitmap);
     }
 

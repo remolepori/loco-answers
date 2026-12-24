@@ -100,7 +100,22 @@ public class ScreenshotterTest {
         FakeProjection.listener.onStop();
         FakeDisplay.draw();
         assertNotNull(results.get(0));
+
+        screenshotter.takeScreenshot();
+        screenshotter.takeScreenshot(); // a double tap, faster than the image
         assertEquals(1, FakeHelper.opened);
+    }
+
+    /** Android 14 can ask the user, who taps "Cancel" before the two seconds are over. */
+    @Test
+    public void opensAgainIfTheFirstImageNeverArrives() {
+        screenshotter.takeScreenshot();
+        FakeProjection.listener.onStop();
+        screenshotter.takeScreenshot();
+        screenshotter.takeScreenshot(); // a double tap again
+        assertEquals(2, FakeHelper.opened);
+        FakeDisplay.draw();
+        assertNotNull(results.get(0));
     }
 
     @Test
