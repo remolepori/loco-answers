@@ -78,6 +78,32 @@ public class QuestionTest {
         assertEquals(options, parse(4, "Which?", "(500) Days of Summer", "Who?", "#", "50 %").getOptions());
     }
 
+    /** Lines like ML Kit reads them: the letter is a part of the line, a line of its own, twice there or missing. */
+    @Test
+    public void lettersInFrontOfTheOptionsAreRemoved() {
+        for (String options : new String[]{
+                "A Rhine|B Danube|C Seine|D Po", "A. Rhine|B. Danube|C. Seine|D. Po", "a) Rhine|b) Danube|c) Seine|d) Po",
+                "(A) Rhine|(B) Danube|(C) Seine|(D) Po", "[A] Rhine|[B] Danube|[C] Seine|[D] Po",
+                "A: Rhine|B: Danube|C: Seine|D: Po", "A - Rhine|B - Danube|C - Seine|D - Po",
+                "Rhine|A|Danube|B|C|Seine|Po|D", "A) Rhine|A|(B) Danube|Seine|Po", "Rhine|Danube|Seine|D Po", "Rhine|Danube|A|Seine|Po"}) {
+            Question q = parse(4, ("Which river flows|through Paris?|" + options).split("\\|"));
+            assertEquals(options, "which river flows through paris", q.getText());
+            assertEquals(options, Arrays.asList("rhine", "danube", "seine", "po"), q.getOptions());
+        }
+        // Two buttons in a row: the letters are not always in order. And no question mark.
+        Question q = parse(4, "The capital of Canada is", "B Ottawa", "A Toronto", "D Calgary", "C Montreal");
+        assertEquals("the capital of canada is", q.getText());
+        assertEquals(Arrays.asList("ottawa", "toronto", "calgary", "montreal"), q.getOptions());
+    }
+
+    @Test
+    public void wordsNamesAndAnswersOfOneLetterStay() {
+        for (String options : new String[]{"a star is born|black panther|a hard day's night", "l. messi|c. ronaldo|k. mbapp\u00e9", "a|c|k"}) {
+            Question q = parse(3, ("Which|of these|is it?|" + options).split("\\|"));
+            assertEquals(Arrays.asList(options.split("\\|")), q.getOptions());
+        }
+    }
+
     @Test
     public void onlyTheLastQuestionMarkIsRemoved() {
         assertEquals("who said \"why?\" in 1950", parse(3, "Who said \"why?\" in 1950", "a", "b", "c").getText());

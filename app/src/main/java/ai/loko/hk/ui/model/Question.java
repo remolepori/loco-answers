@@ -32,12 +32,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** A question and its possible answers, normalized so they can be compared with web text. */
 public class Question {
 
     /** The text recognition reads the frame of a button as marks like these. */
     private static final String FRAME = "[\\p{P}|~&&[^?%&@#*]]+";
+    /** The letter of an option: "A Toronto", "B) Seine", "c - Oslo", or only "(D)" if the reader makes two lines of it. */
+    private static final Pattern LETTER = Pattern.compile(
+            "^[(\\[]?[a-d]\\s*[)\\].:|\\p{Pd}]*(\\s+|$)", Pattern.CASE_INSENSITIVE);
 
     private final String text;
     private final List<String> options;
@@ -56,18 +61,31 @@ public class Question {
                 .replaceAll("[\u2018\u2019]", "'").replaceAll("[\u201c\u201d]", "\"");
     }
 
-    /**
-     * The last optionCount lines are the options, everything above is the question.
-     *
-     * @return null if the lines do not contain a question and all options
-     */
+    /** @return null if the lines do not contain a question and all options */
     public static Question fromLines(List<String> lines, int optionCount) {
         List<String> filled = new ArrayList<>();
+        List<String> withoutLetters = new ArrayList<>();
+        String letters = "";
         for (String line : lines) {
             // Only marks that stand alone, because "Who?" and "(500) Days of Summer" need theirs.
             String text = line.trim().replaceAll("^(" + FRAME + "\\s+)+|(\\s+" + FRAME + ")+$", "");
-            if (!text.isEmpty() && !text.matches(FRAME)) filled.add(text);
+            if (text.isEmpty() || text.matches(FRAME)) continue;
+            filled.add(text);
+            Matcher letter = LETTER.matcher(text);
+            String found = letter.find() ? letter.group().trim().toLowerCase(Locale.ROOT) : "";
+            if (!letters.contains(found)) letters += found;
+            text = letter.replaceFirst("");
+            if (!text.isEmpty()) withoutLetters.add(text);
         }
+        // A single "A" can be a word, and a single "C." a first name: "A Star Is Born", "C. S. Lewis".
+        boolean labelled = !letters.matches("a?|.\\.");
+        Question question = split(labelled ? withoutLetters : filled, optionCount);
+        // In "Which vitamin?" the letters are the options.
+        return question != null ? question : split(labelled ? filled : withoutLetters, optionCount);
+    }
+
+    /** The last optionCount lines are the options, everything above is the question. */
+    private static Question split(List<String> filled, int optionCount) {
         int questionLines = filled.size() - optionCount;
         if (questionLines < 1) return null;
 
