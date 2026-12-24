@@ -41,8 +41,6 @@
     <string name="c">C:</string>
     <string name="option_c">Option C</string>
     <string name="advance">Advance</string>
-    <string name="simple">Simple</string>
-    <string name="enter_question">Enter Question</string>
     <string name="start">START </string>
     <string name="stop">STOP</string>
     <string name="get_answer">GET ANSWER</string>
@@ -83,7 +81,6 @@
     <string name="tesseract_key">tesseract_key</string>
     <string name="tesseract_title">Use Tesseract</string>
     <string name="tesseract_detaill">When this option is on, Trivia Hack will use Tesseract OCR rather than Google Vision</string>
-    <string name="language">Language</string>
     <string name="grayscale_image_ocr">grayscale_image_ocr</string>
     <string name="use_gray_scale_image_for_ocr">Use Grayscale for OCR</string>
     <string name="gray_scale_detail">OCR will convert image to Grayscale(speed will decrease)</string>
