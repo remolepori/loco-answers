@@ -36,6 +36,8 @@ android {
         includeAndroidResources true
         all { systemProperty 'http.agent', 'test' } // Android always sets it
     }
+    // The app is not in the Play Store, and a newer target needs a foreground service for every screenshot.
+    lint { disable 'ExpiredTargetSdkVersion' }
     compileSdkVersion 34
 
     defaultConfig {
