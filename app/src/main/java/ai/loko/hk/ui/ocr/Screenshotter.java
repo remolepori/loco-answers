@@ -41,6 +41,10 @@ import android.view.WindowManager;
 
 import ai.loko.hk.ui.utils.Logger;
 
+/**
+ * Takes screenshots until {@link #close()}. It keeps one projection open for all of them, because
+ * Android 14 accepts a permission only once, and only within five minutes.
+ */
 public class Screenshotter implements ImageReader.OnImageAvailableListener {
 
     private final Context context;
@@ -48,31 +52,55 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
     private VirtualDisplay virtualDisplay;
     private ImageReader imageReader;
     private MediaProjection mediaProjection;
+    /** The user, the lock screen or another app can end the projection at any time. */
+    private final MediaProjection.Callback endListener = new MediaProjection.Callback() {
+        @Override
+        public void onStop() {
+            boolean waiting = imageReader != null;
+            close();
+            if (waiting) callback.onScreenshot(null);
+        }
+    };
 
     public Screenshotter(Context context, ScreenshotCallback callback) {
         this.context = context;
         this.callback = callback;
+        try {
+            open();
+        } catch (Exception e) {
+            Logger.logException(e);
+            close(); // the first screenshot tries it again
+        }
+    }
+
+    private void open() {
+        mediaProjection = MediaProjectionHelper.getMediaProjection(context);
+        mediaProjection.registerCallback(endListener, null);
+        virtualDisplay = mediaProjection.createVirtualDisplay(
+                "Screenshotter",
+                1, 1, 50,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                null,
+                null,
+                null);
     }
 
     /** Takes one screenshot in the full resolution of the screen, like a screenshot of the system. */
     public void takeScreenshot() {
-        tearDown(); // the last screenshot may never have arrived
+        closeImage(); // the last screenshot may never have arrived
         try {
+            // shortcut: if somebody ended the projection, Android 14 asks the user again and this
+            // screenshot shows that question, ask in an activity before if that happens often.
+            if (virtualDisplay == null) open();
             Point size = new Point();
             ((WindowManager) context.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealSize(size);
-            mediaProjection = MediaProjectionHelper.getMediaProjection(context);
             imageReader = ImageReader.newInstance(size.x, size.y, PixelFormat.RGBA_8888, 1);
-            virtualDisplay = mediaProjection.createVirtualDisplay(
-                    "Screenshotter",
-                    size.x, size.y, 50,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    imageReader.getSurface(),
-                    null,
-                    null);
             imageReader.setOnImageAvailableListener(this, null);
+            virtualDisplay.resize(size.x, size.y, 50);
+            virtualDisplay.setSurface(imageReader.getSurface());
         } catch (Exception e) {
             Logger.logException(e);
-            tearDown();
+            close();
             callback.onScreenshot(null);
         }
     }
@@ -88,17 +116,26 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
         Bitmap bitmap = Bitmap.createBitmap(plane.getRowStride() / plane.getPixelStride(), image.getHeight(), Bitmap.Config.ARGB_8888);
         bitmap.copyPixelsFromBuffer(plane.getBuffer().rewind());
         image.close();
-        tearDown();
+        closeImage();
         callback.onScreenshot(bitmap);
     }
 
-    private void tearDown() {
+    private void closeImage() {
+        if (imageReader == null) return;
+        if (virtualDisplay != null) virtualDisplay.setSurface(null);
+        imageReader.close();
+        imageReader = null;
+    }
+
+    public void close() {
+        closeImage();
         if (virtualDisplay != null) virtualDisplay.release();
-        if (mediaProjection != null) mediaProjection.stop();
-        if (imageReader != null) imageReader.close();
+        if (mediaProjection != null) {
+            mediaProjection.unregisterCallback(endListener);
+            mediaProjection.stop();
+        }
         virtualDisplay = null;
         mediaProjection = null;
-        imageReader = null;
     }
 
     public interface ScreenshotCallback {

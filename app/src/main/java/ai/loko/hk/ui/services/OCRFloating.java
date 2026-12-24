@@ -89,6 +89,7 @@ public class OCRFloating extends Service {
     private View mFloatingView;
     private TextView[] options;
     private WindowManager.LayoutParams params;
+    private Screenshotter screenshotter;
     private TextReader textReader;
     /** The settings that {@link #textReader} was made for. */
     private String textReaderSettings;
@@ -165,7 +166,7 @@ public class OCRFloating extends Service {
 
         openTextReader();
 
-        final Screenshotter screenshotter = new Screenshotter(getApplicationContext(), bitmap -> {
+        screenshotter = new Screenshotter(getApplicationContext(), bitmap -> {
             if (bitmap == null) {
                 getAnswer.setProgress(0);
                 Toast.makeText(this, R.string.screenshot_failed, Toast.LENGTH_SHORT).show();
@@ -233,6 +234,7 @@ public class OCRFloating extends Service {
         if (mFloatingView != null) mWindowManager.removeView(mFloatingView);
         notificationManager.cancel(NOTIFICATION_ID); // not all, reports about errors must stay
         runningOptionCount = 0;
+        screenshotter.close();
         AsyncTask.execute(textReader::close);
     }
 

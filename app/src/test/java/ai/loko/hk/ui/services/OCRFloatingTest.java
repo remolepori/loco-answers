@@ -56,15 +56,19 @@ import java.util.Arrays;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.ocr.ImageTextReader;
+import ai.loko.hk.ui.ocr.ScreenshotterTest;
 import ai.loko.hk.ui.ocr.TesseractImageTextReader;
 import ai.loko.hk.ui.ocr.TextReader;
 import ui.R;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
+@Config(shadows = {ScreenshotterTest.FakeHelper.class, ScreenshotterTest.FakeProjection.class, ScreenshotterTest.FakeDisplay.class})
 public class OCRFloatingTest {
 
     @Test
@@ -78,8 +82,10 @@ public class OCRFloatingTest {
             View overlay = Shadow.<ShadowWindowManagerImpl>extract(windows).getViews().get(0);
             assertEquals(count == 4 ? View.VISIBLE : View.GONE, overlay.findViewById(R.id.rowD).getVisibility());
 
+            assertNotNull(ScreenshotterTest.FakeProjection.listener);
             service.destroy();
             assertEquals(0, OCRFloating.runningOptionCount);
+            assertNull(ScreenshotterTest.FakeProjection.listener); // nobody watches the screen any more
         }
     }
 
