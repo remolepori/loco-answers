@@ -31,6 +31,9 @@ package ai.loko.hk.ui.answers;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowLog;
 
 import java.io.IOException;
@@ -41,6 +44,7 @@ import java.util.Collections;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.model.Question;
+import ai.loko.hk.ui.utils.Logger;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -157,9 +161,23 @@ public class EngineTest {
     }
 
     @Test
+    @Config(shadows = FakeLogger.class)
     public void refusedSearchIsOnlyLogged() {
+        FakeLogger.reports = 0;
         engine(null, null, "q", "lion", "tiger", "bear").search();
         assertEquals(2, ShadowLog.getLogsForTag("Engine").size());
+        assertEquals(0, FakeLogger.reports);
+    }
+
+    /** Counts the error reports. */
+    @Implements(Logger.class)
+    public static class FakeLogger {
+        static int reports;
+
+        @Implementation
+        protected static void logException(Exception e) {
+            reports++;
+        }
     }
 
     @Test

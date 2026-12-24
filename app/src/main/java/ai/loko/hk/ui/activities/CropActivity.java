@@ -93,6 +93,8 @@ public class CropActivity extends AppCompatActivity {
             }
         });
         // After a rotation the view brings back its image.
+        // shortcut: not one that is still loading, the user has to go back and pick it again.
+        // Save its address in onSaveInstanceState if that happens often.
         if (savedInstanceState == null) startActivityForResult(getImageUri(), IMAGE_PIC_INTENT_CODE);
     }
 
