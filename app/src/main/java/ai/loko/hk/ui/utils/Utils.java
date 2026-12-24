@@ -34,6 +34,7 @@ import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.text.TextUtils;
 import android.widget.TextView;
 
@@ -53,6 +54,17 @@ public class Utils {
             views[i].setText(labels[i]);
             views[i].setTextColor(i == answer ? Color.RED : Color.BLACK);
         }
+    }
+
+    /** Cuts out the area, or returns the whole image if the area is empty or outside of it. */
+    public static Bitmap crop(Bitmap image, Rect area) {
+        Rect visible = new Rect(0, 0, image.getWidth(), image.getHeight());
+        if (!visible.intersect(area)) return image;
+        return Bitmap.createBitmap(image, visible.left, visible.top, visible.width(), visible.height());
+    }
+
+    public static Bitmap enlarge(Bitmap image) {
+        return Bitmap.createScaledBitmap(image, image.getWidth() * 3 / 2, image.getHeight() * 3 / 2, true);
     }
 
     public static Bitmap convertToGrayscale(Bitmap bmpOriginal) {

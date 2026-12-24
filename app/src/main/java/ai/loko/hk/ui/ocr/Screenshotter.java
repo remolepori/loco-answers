@@ -28,114 +28,81 @@
 
 package ai.loko.hk.ui.ocr;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
+import android.graphics.Point;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
-import android.os.Build;
-import android.util.Log;
-
-import java.nio.Buffer;
+import android.view.WindowManager;
 
 import ai.loko.hk.ui.utils.Logger;
 
-
-@TargetApi(Build.VERSION_CODES.LOLLIPOP)
 public class Screenshotter implements ImageReader.OnImageAvailableListener {
 
-    private static final String TAG = "Screenshotter";
-    private Screenshotter mInstance;
-    private Context context;
+    private final Context context;
+    private final ScreenshotCallback callback;
     private VirtualDisplay virtualDisplay;
-    private int width;
-    private int height;
-    private ScreenshotCallback cb;
-    private ImageReader mImageReader;
-    private MediaProjection mMediaProjection;
+    private ImageReader imageReader;
+    private MediaProjection mediaProjection;
 
-    public Screenshotter(Context context) {
+    public Screenshotter(Context context, ScreenshotCallback callback) {
         this.context = context;
+        this.callback = callback;
     }
 
-    /**
-     * Take screenshot.
-     *
-     * @param cb the cb
-     */
-    public void takeScreenshot(final ScreenshotCallback cb) {
-        this.cb = cb;
-        mImageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 1);
-        if (mMediaProjection == null) {
-            mMediaProjection = MediaProjectionHelper.getMediaProjection(context);
-            if (mMediaProjection == null) {
-                Log.e(TAG, "MediaProjection null. Cannot take the screenshot.");
-            }
-        }
+    /** Takes one screenshot in the full resolution of the screen, like a screenshot of the system. */
+    public void takeScreenshot() {
+        tearDown(); // the last screenshot may never have arrived
         try {
-            virtualDisplay = mMediaProjection.createVirtualDisplay(
+            Point size = new Point();
+            ((WindowManager) context.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealSize(size);
+            mediaProjection = MediaProjectionHelper.getMediaProjection(context);
+            imageReader = ImageReader.newInstance(size.x, size.y, PixelFormat.RGBA_8888, 1);
+            virtualDisplay = mediaProjection.createVirtualDisplay(
                     "Screenshotter",
-                    width, height, 50,
+                    size.x, size.y, 50,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    mImageReader.getSurface(),
+                    imageReader.getSurface(),
                     null,
                     null);
-            mImageReader.setOnImageAvailableListener(Screenshotter.this, null);
+            imageReader.setOnImageAvailableListener(this, null);
         } catch (Exception e) {
-            e.printStackTrace();
             Logger.logException(e);
+            tearDown();
+            callback.onScreenshot(null);
         }
-
-    }
-
-    /**
-     * Set the size of the screenshot to be taken
-     *
-     * @param width  width of the requested bitmap
-     * @param height height of the request bitmap
-     * @return the singleton instance
-     */
-    public Screenshotter setSize(int width, int height) {
-        this.width = width;
-        this.height = height;
-        return this;
     }
 
     @Override
     public void onImageAvailable(ImageReader reader) {
+        if (reader != imageReader) return; // a late image of a finished screenshot
         Image image = reader.acquireLatestImage();
-        if (image == null) {
-            Log.d(TAG, "onImageAvailable: image is null");
-            return;
-        }
+        if (image == null) return;
 
-        final Image.Plane[] planes = image.getPlanes();
-        final Buffer buffer = planes[0].getBuffer().rewind();
-        int pixelStride = planes[0].getPixelStride();
-        int rowStride = planes[0].getRowStride();
-        int rowPadding = rowStride - pixelStride * width;
-        Bitmap bitmap = Bitmap.createBitmap(width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888);
-        bitmap.copyPixelsFromBuffer(buffer);
-        tearDown();
+        Image.Plane plane = image.getPlanes()[0];
+        // The rows of the buffer can be longer than the image.
+        Bitmap bitmap = Bitmap.createBitmap(plane.getRowStride() / plane.getPixelStride(), image.getHeight(), Bitmap.Config.ARGB_8888);
+        bitmap.copyPixelsFromBuffer(plane.getBuffer().rewind());
         image.close();
-        cb.onScreenshot(bitmap);
+        tearDown();
+        callback.onScreenshot(bitmap);
     }
 
     private void tearDown() {
-        virtualDisplay.release();
-        if (mMediaProjection != null) mMediaProjection.stop();
-        mMediaProjection = null;
-        mImageReader = null;
+        if (virtualDisplay != null) virtualDisplay.release();
+        if (mediaProjection != null) mediaProjection.stop();
+        if (imageReader != null) imageReader.close();
+        virtualDisplay = null;
+        mediaProjection = null;
+        imageReader = null;
     }
 
-    /**
-     * The interface Screenshot callback.
-     */
     public interface ScreenshotCallback {
+        /** @param bitmap null if the screenshot failed */
         void onScreenshot(Bitmap bitmap);
     }
 }

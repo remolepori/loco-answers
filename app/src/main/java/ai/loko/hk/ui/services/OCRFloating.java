@@ -35,11 +35,10 @@ import android.app.Service;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
-import android.graphics.Point;
+import android.graphics.Rect;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.IBinder;
-import android.view.Display;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -82,14 +81,14 @@ public class OCRFloating extends Service {
 
     ActionProcessButton getAnswer;
 
-    int[] coordinate = new int[4];
+    /** Where the question and its options are on the screen. */
+    private Rect area;
     private NotificationManagerCompat notificationManager;
     private WindowManager mWindowManager;
     private View mFloatingView;
     private TextView[] options;
     private WindowManager.LayoutParams params;
     private TextReader textReader;
-    private int width, height;
     private int optionCount = 3;
 
     @Override
@@ -178,35 +177,23 @@ public class OCRFloating extends Service {
             textReader = new ImageTextReader(getApplicationContext());
         }
 
-        Display display = getWindowManager().getDefaultDisplay();
-        Point size = new Point();
-        display.getSize(size);
-        width = size.x;
-        height = size.y;
-
-        final Screenshotter screenshotter = new Screenshotter(getApplicationContext());
-        screenshotter.setSize(width, height);
-
-
-        getAnswer.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                getAnswer.setProgress(10);
-                screenshotter.takeScreenshot(new Screenshotter.ScreenshotCallback() {
-                    @Override
-                    public void onScreenshot(Bitmap bitmap) {
-                        getAnswer.setProgress(25);
-                        getAnswer.setEnabled(false);
-                        new ProcessImageAndSearch().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, bitmap);
-                    }
-                });
+        final Screenshotter screenshotter = new Screenshotter(getApplicationContext(), bitmap -> {
+            if (bitmap == null) {
+                getAnswer.setProgress(0);
+                Toast.makeText(this, R.string.screenshot_failed, Toast.LENGTH_SHORT).show();
+                return;
             }
+            getAnswer.setProgress(25);
+            getAnswer.setEnabled(false);
+            new ProcessImageAndSearch().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, bitmap);
         });
 
-        coordinate[0] = (int) Math.ceil((double) Points.X1);
-        coordinate[1] = (int) Math.ceil((double) Points.Y1);
-        coordinate[2] = (int) Math.ceil((double) Points.X2);
-        coordinate[3] = (int) Math.ceil((double) Points.Y2);
+        getAnswer.setOnClickListener(v -> {
+            getAnswer.setProgress(10);
+            screenshotter.takeScreenshot();
+        });
+
+        area = new Rect((int) Points.X1, (int) Points.Y1, (int) Points.X2, (int) Points.Y2);
     }
 
     @Override
@@ -249,17 +236,13 @@ public class OCRFloating extends Service {
         AsyncTask.execute(textReader::close);
     }
 
-    WindowManager getWindowManager() {
-        return (mWindowManager);
-    }
-
     @Override
     public IBinder onBind(Intent intent) {
         return null;
     }
 
     private class ProcessImageAndSearch extends AsyncTask<Bitmap, Integer, Integer> {
-        private Bitmap croppedGrayscaleImage;
+        private Bitmap image;
         private List<String> lines = Collections.emptyList();
         private String[] labels;
         private int errorMessage;
@@ -275,7 +258,7 @@ public class OCRFloating extends Service {
 
             if (Data.IMAGE_LOGS_STORAGE) {
                 AsyncTask.execute(() -> {
-                    Utils.writeToStorage(croppedGrayscaleImage);
+                    Utils.writeToStorage(image);
                     Utils.writeToStorage(lines);
                 });
             }
@@ -285,17 +268,12 @@ public class OCRFloating extends Service {
         protected Integer doInBackground(Bitmap... bitmaps) {
             android.os.Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND + THREAD_PRIORITY_MORE_FAVORABLE);
             labels = new String[optionCount];
-            if (coordinate[2] == 0 || coordinate[3] == 0) {
-                coordinate[2] = width;
-                coordinate[3] = height;
-            }
-            croppedGrayscaleImage = Bitmap.createBitmap(bitmaps[0], coordinate[0], coordinate[1], coordinate[2] - coordinate[0], coordinate[3] - coordinate[1]);
-
+            image = Utils.crop(bitmaps[0], area);
             if (Data.GRAYSCALE_IAMGE_FOR_OCR) {
-                croppedGrayscaleImage = Utils.convertToGrayscale(croppedGrayscaleImage);
+                image = Utils.convertToGrayscale(image);
             }
             if (Data.ENLARGE_IMAGE_FOR_OCR) {
-                croppedGrayscaleImage = Bitmap.createScaledBitmap(croppedGrayscaleImage, (int) (width * 1.5), (int) (height * 1.5), true);
+                image = Utils.enlarge(image);
             }
             publishProgress(40);
 
@@ -303,7 +281,7 @@ public class OCRFloating extends Service {
                 errorMessage = R.string.ocr_not_ready;
                 return Engine.NO_ANSWER;
             }
-            lines = textReader.read(croppedGrayscaleImage);
+            lines = textReader.read(image);
             publishProgress(65);
 
             Question question = Question.fromLines(lines, optionCount);
