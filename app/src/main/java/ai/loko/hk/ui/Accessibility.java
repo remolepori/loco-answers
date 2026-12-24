@@ -72,26 +72,25 @@ public class Accessibility extends AccessibilityService {
         if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
         AccessibilityNodeInfo source = event.getSource();
         String[] ids = VIEW_IDS.get(String.valueOf(event.getPackageName()));
-        if (source == null || ids == null) return;
+        if (source == null || ids == null || Floating.question == null) return;
 
         String prefix = event.getPackageName() + ":id/";
         List<AccessibilityNodeInfo> questions = source.findAccessibilityNodeInfosByViewId(prefix + ids[0]);
         if (questions.isEmpty()) return;
         try {
+            String question = questions.get(0).getText().toString();
+            if (question.equals(Floating.question)) return; // the same screen sends several events
             String[] options = new String[OPTIONS];
             for (int i = 0; i < OPTIONS; i++) {
                 boolean shared = ids.length == 2;
                 options[i] = source.findAccessibilityNodeInfosByViewId(prefix + ids[shared ? 1 : i + 1])
                         .get(shared ? i : 0).getText().toString();
             }
-            findAnswer(questions.get(0).getText().toString(), options);
+            Floating.question = question;
+            new Update(question).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, new Question(question, Arrays.asList(options)));
         } catch (RuntimeException e) { // an option is missing or has no text
             new CustomToast(this, "Error:Accessibility is either switch off or disabled on this screen ").show();
         }
-    }
-
-    private void findAnswer(String question, String... options) {
-        new Update().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, new Question(question, Arrays.asList(options)));
     }
 
     @Override
@@ -104,7 +103,12 @@ public class Accessibility extends AccessibilityService {
 
     private class Update extends AsyncTask<Question, Void, Integer> {
 
+        private final String question;
         private Engine engine;
+
+        Update(String question) {
+            this.question = question;
+        }
 
         @Override
         protected Integer doInBackground(Question... questions) {
@@ -115,6 +119,7 @@ public class Accessibility extends AccessibilityService {
 
         @Override
         protected void onPostExecute(Integer answer) {
+            if (!question.equals(Floating.question)) return; // the window is closed or has a newer question
             Intent i = new Intent(getApplicationContext(), Floating.class);
             i.putExtra(Floating.EXTRA_LABELS, engine.getLabels());
             i.putExtra(Floating.EXTRA_ANSWER, answer);

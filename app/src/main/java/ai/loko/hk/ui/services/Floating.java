@@ -64,6 +64,8 @@ public class Floating extends Service {
 
     public static final String EXTRA_LABELS = "labels";
     public static final String EXTRA_ANSWER = "answer";
+    /** What the window shows an answer for. Null if it is closed, empty if it takes the next question it sees. */
+    public static String question;
     private static final int NOTIFICATION_ID = 1234;
 
     ActionProcessButton getAnswer;//, wiki;
@@ -119,6 +121,7 @@ public class Floating extends Service {
         if (mWindowManager != null) {
             mWindowManager.addView(mFloatingView, params);
         }
+        question = "";
 
         mFloatingView.findViewById(R.id.head).setOnTouchListener(new View.OnTouchListener() {
             int initialX;
@@ -170,6 +173,7 @@ public class Floating extends Service {
         getAnswer.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                question = ""; // the user may ask the same question again
                 setAnswers();
                 getAnswer.setProgress(1);
             }
@@ -207,6 +211,7 @@ public class Floating extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
+        question = null;
         if (mFloatingView != null) mWindowManager.removeView(mFloatingView);
         notificationManager.cancel(NOTIFICATION_ID); // not all, reports about errors must stay
 

@@ -29,6 +29,9 @@
 package ai.loko.hk.ui;
 
 import android.app.Application;
+import android.content.Context;
+import android.os.Looper;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -38,12 +41,15 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowAccessibilityNodeInfo;
 import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowToast;
+import org.robolectric.shadows.ShadowWindowManagerImpl;
 import org.xmlpull.v1.XmlPullParser;
 
 import java.util.ArrayList;
@@ -54,6 +60,7 @@ import java.util.Map;
 
 import ai.loko.hk.ui.answers.Engine;
 import ai.loko.hk.ui.model.Question;
+import ai.loko.hk.ui.services.Floating;
 import ui.R;
 
 import static org.junit.Assert.assertEquals;
@@ -66,9 +73,12 @@ import static org.robolectric.Shadows.shadowOf;
 public class AccessibilityTest {
 
     private final Accessibility service = Robolectric.buildService(Accessibility.class).create().get();
+    private ServiceController<Floating> window;
 
     @Before
     public void setUp() {
+        Floating.question = null;
+        window = Robolectric.buildService(Floating.class).create();
         ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
         FakeEngine.asked.clear();
     }
@@ -77,6 +87,7 @@ public class AccessibilityTest {
     public void readsEveryAppOfTheList() {
         for (Map.Entry<String, String[]> app : Accessibility.VIEW_IDS.entrySet()) {
             FakeEngine.asked.clear();
+            Floating.question = "";
             service.onAccessibilityEvent(event(app.getKey(), app.getValue(), "Which planet?", "Venus", "Mars", "Pluto"));
             assertEquals(app.getKey(), Arrays.asList("which planet: [venus, mars, pluto]"), FakeEngine.asked);
         }
@@ -93,6 +104,34 @@ public class AccessibilityTest {
         assertEquals(new ArrayList<>(), FakeEngine.asked);
     }
 
+    @Test
+    public void searchesOnlyOncePerQuestion() {
+        for (int i = 0; i < 2; i++) service.onAccessibilityEvent(event("Which planet?"));
+        assertEquals(1, FakeEngine.asked.size());
+        service.onAccessibilityEvent(event("Which star?"));
+        assertEquals(2, FakeEngine.asked.size());
+
+        WindowManager windows = (WindowManager) window.get().getSystemService(Context.WINDOW_SERVICE);
+        Shadow.<ShadowWindowManagerImpl>extract(windows).getViews().get(0).findViewById(R.id.getanswer1).performClick();
+        for (int i = 0; i < 2; i++) service.onAccessibilityEvent(event("Which star?"));
+        assertEquals(3, FakeEngine.asked.size());
+    }
+
+    @Test
+    public void closedWindowStaysClosed() {
+        service.onAccessibilityEvent(event("Which planet?"));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("search", shadowOf(service).getNextStartedService().getAction());
+
+        service.onAccessibilityEvent(event("Which star?"));
+        window.destroy();
+        shadowOf(Looper.getMainLooper()).idle(); // now the answer is there
+        service.onAccessibilityEvent(event("Which moon?"));
+        shadowOf(Looper.getMainLooper()).idle();
+        assertNull(shadowOf(service).getNextStartedService());
+        assertEquals(2, FakeEngine.asked.size());
+    }
+
     /** The system only sends events of the apps in the xml file. */
     @Test
     public void bothListsNameTheSameApps() throws Exception {
@@ -101,6 +140,11 @@ public class AccessibilityTest {
         while (xml.next() != XmlPullParser.START_TAG) ;
         String names = xml.getAttributeValue("http://schemas.android.com/apk/res/android", "packageNames");
         assertEquals(Accessibility.VIEW_IDS.keySet(), new HashSet<>(Arrays.asList(names.split(","))));
+    }
+
+    private static AccessibilityEvent event(String question) {
+        String app = "com.prodege.swagiq";
+        return event(app, Accessibility.VIEW_IDS.get(app), question, "Venus", "Mars", "Pluto");
     }
 
     /** The app opens a window that shows these texts. */
