@@ -31,8 +31,11 @@ package ai.loko.hk.ui.ocr;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.hardware.display.VirtualDisplay;
+import android.media.Image;
 import android.media.projection.MediaProjection;
 import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Surface;
 
 import org.junit.Before;
@@ -43,8 +46,13 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
+import org.robolectric.annotation.RealObject;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowImageReader;
+import org.robolectric.util.ReflectionHelpers;
+import org.robolectric.util.ReflectionHelpers.ClassParameter;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -52,9 +60,11 @@ import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(shadows = {ScreenshotterTest.FakeHelper.class, ScreenshotterTest.FakeProjection.class, ScreenshotterTest.FakeDisplay.class})
+@Config(shadows = {ScreenshotterTest.FakeHelper.class, ScreenshotterTest.FakeProjection.class,
+        ScreenshotterTest.FakeDisplay.class, ScreenshotterTest.FakeImage.class})
 public class ScreenshotterTest {
 
     private final List<Bitmap> results = new ArrayList<>();
@@ -71,24 +81,37 @@ public class ScreenshotterTest {
     @Test
     public void oneProjectionServesAllScreenshots() {
         assertEquals(1, FakeHelper.opened); // at once, the permission expires after five minutes
-        screenshotter.takeScreenshot();
-        screenshotter.takeScreenshot();
-        assertNotNull(FakeDisplay.surface);
+        for (int count = 1; count <= 2; count++) {
+            screenshotter.takeScreenshot();
+            FakeDisplay.draw();
+            assertEquals(count, results.size());
+            assertEquals(FakeDisplay.width, results.get(0).getWidth());
+            assertNull(FakeDisplay.surface); // no work for the phone between two questions
+        }
         assertEquals(1, FakeHelper.opened);
 
         screenshotter.close();
-        assertNull(FakeDisplay.surface);
         assertNull(FakeProjection.listener);
-        assertEquals(Collections.emptyList(), results);
+    }
+
+    @Test
+    public void survivesTheEndOfTheProjectionItReplaces() {
+        screenshotter.takeScreenshot();
+        FakeProjection.listener.onStop();
+        FakeDisplay.draw();
+        assertNotNull(results.get(0));
+        assertEquals(1, FakeHelper.opened);
     }
 
     @Test
     public void reportsAnEndFromOutsideAndOpensAgain() {
+        SystemClock.sleep(3_000);
         FakeProjection.listener.onStop();
         assertEquals(Collections.emptyList(), results); // nobody waits for a screenshot
 
         screenshotter.takeScreenshot();
         assertEquals(2, FakeHelper.opened);
+        SystemClock.sleep(3_000);
         FakeProjection.listener.onStop();
         assertEquals(Collections.singletonList(null), results);
     }
@@ -131,7 +154,6 @@ public class ScreenshotterTest {
 
         @Implementation
         protected void unregisterCallback(MediaProjection.Callback callback) {
-            listener = null;
         }
 
         @Implementation
@@ -142,15 +164,23 @@ public class ScreenshotterTest {
 
         @Implementation
         protected void stop() {
+            listener = null;
         }
     }
 
     @Implements(VirtualDisplay.class)
     public static class FakeDisplay {
         static Surface surface;
+        static int width;
+
+        static void draw() {
+            surface.unlockCanvasAndPost(surface.lockCanvas(null));
+            shadowOf(Looper.getMainLooper()).idle();
+        }
 
         @Implementation
-        protected void resize(int width, int height, int dpi) {
+        protected void resize(int newWidth, int height, int dpi) {
+            width = newWidth;
         }
 
         @Implementation
@@ -160,6 +190,24 @@ public class ScreenshotterTest {
 
         @Implementation
         protected void release() {
+        }
+    }
+
+    /** The images of Robolectric have no content. */
+    @Implements(className = "android.media.ImageReader$SurfaceImage")
+    public static class FakeImage extends ShadowImageReader.ShadowSurfaceImage {
+        @RealObject
+        private Image image;
+
+        @Implementation
+        protected Image.Plane[] getPlanes() throws ClassNotFoundException {
+            int rowStride = 4 * getWidth();
+            return new Image.Plane[]{(Image.Plane) ReflectionHelpers.callConstructor(
+                    Class.forName("android.media.ImageReader$SurfaceImage$SurfacePlane"),
+                    ClassParameter.from(image.getClass(), image),
+                    ClassParameter.from(int.class, rowStride),
+                    ClassParameter.from(int.class, 4),
+                    ClassParameter.from(ByteBuffer.class, ByteBuffer.allocate(rowStride * getHeight())))};
         }
     }
 }

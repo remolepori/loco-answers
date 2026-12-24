@@ -37,6 +37,7 @@ import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
+import android.os.SystemClock;
 import android.view.WindowManager;
 
 import ai.loko.hk.ui.utils.Logger;
@@ -52,10 +53,14 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
     private VirtualDisplay virtualDisplay;
     private ImageReader imageReader;
     private MediaProjection mediaProjection;
+    private long openedAt;
     /** The user, the lock screen or another app can end the projection at any time. */
     private final MediaProjection.Callback endListener = new MediaProjection.Callback() {
         @Override
         public void onStop() {
+            // shortcut: up to Android 14 a new projection also hears about the end of the one it replaces, so a
+            // real end in these two seconds goes unnoticed, open it again after a missing image if that happens.
+            if (SystemClock.elapsedRealtime() - openedAt < 2_000) return;
             boolean waiting = imageReader != null;
             close();
             if (waiting) callback.onScreenshot(null);
@@ -68,13 +73,13 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
         try {
             open();
         } catch (Exception e) {
-            Logger.logException(e);
-            close(); // the first screenshot tries it again
+            close(); // the first screenshot tries it again and reports the error
         }
     }
 
     private void open() {
         mediaProjection = MediaProjectionHelper.getMediaProjection(context);
+        openedAt = SystemClock.elapsedRealtime();
         mediaProjection.registerCallback(endListener, null);
         virtualDisplay = mediaProjection.createVirtualDisplay(
                 "Screenshotter",
@@ -90,7 +95,7 @@ public class Screenshotter implements ImageReader.OnImageAvailableListener {
         closeImage(); // the last screenshot may never have arrived
         try {
             // shortcut: if somebody ended the projection, Android 14 asks the user again and this
-            // screenshot shows that question, ask in an activity before if that happens often.
+            // screenshot is lost, ask in an activity before if that happens often.
             if (virtualDisplay == null) open();
             Point size = new Point();
             ((WindowManager) context.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealSize(size);
