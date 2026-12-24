@@ -36,10 +36,12 @@ import android.os.Looper;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +50,7 @@ import java.util.concurrent.FutureTask;
 import ai.loko.hk.ui.constants.Constant;
 import ai.loko.hk.ui.db.AppDatabase;
 import ai.loko.hk.ui.db.ProfileEntity;
+import ai.loko.hk.ui.services.OCRFloating;
 import ui.R;
 
 import static java.util.Arrays.asList;
@@ -60,7 +63,23 @@ public class ProfileActivityTest {
     private ProfileActivity activity = open();
 
     private static ProfileActivity open() {
-        return Robolectric.buildActivity(ProfileActivity.class).setup().get();
+        return Robolectric.buildActivity(ProfileActivity.class,
+                new Intent().putExtra(OCRFloating.EXTRA_OPTION_COUNT, 4)).setup().get();
+    }
+
+    @After
+    public void closeDatabase() throws Exception {
+        saved();
+        AppDatabase.getDatabase(activity).close();
+        ReflectionHelpers.setStaticField(AppDatabase.class, "INSTANCE", null);
+    }
+
+    @Test
+    public void replacesTheRunningOverlay() {
+        activity.onActivityResult(Constant.CODE_FOR_SCREEN_CAPTURE, Activity.RESULT_OK, new Intent());
+
+        assertEquals(OCRFloating.class.getName(), shadowOf(activity).getNextStoppedService().getComponent().getClassName());
+        assertEquals(4, shadowOf(activity).getNextStartedService().getIntExtra(OCRFloating.EXTRA_OPTION_COUNT, 0));
     }
 
     @Test

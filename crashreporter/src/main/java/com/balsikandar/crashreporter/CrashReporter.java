@@ -40,8 +40,6 @@ public class CrashReporter {
 
     private static Context applicationContext;
 
-    private static String crashReportPath;
-
     private static boolean isNotificationEnabled = true;
 
     private CrashReporter() {
@@ -50,12 +48,6 @@ public class CrashReporter {
 
     public static void initialize(Context context) {
         applicationContext = context;
-        setUpExceptionHandler();
-    }
-
-    public static void initialize(Context context, String crashReportSavePath) {
-        applicationContext = context;
-        crashReportPath = crashReportSavePath;
         setUpExceptionHandler();
     }
 
@@ -68,16 +60,12 @@ public class CrashReporter {
     public static Context getContext() {
         if (applicationContext == null) {
             try {
-                throw new CrashReporterNotInitializedException("Initialize CrashReporter : call CrashReporter.initialize(context, crashReportPath)");
+                throw new CrashReporterNotInitializedException("Initialize CrashReporter : call CrashReporter.initialize(context)");
             } catch (Exception e) {
                 e.printStackTrace();
             }
         }
         return applicationContext;
-    }
-
-    public static String getCrashReportPath() {
-        return crashReportPath;
     }
 
     public static boolean isNotificationEnabled() {

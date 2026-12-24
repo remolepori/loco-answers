@@ -37,11 +37,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.viewpager.widget.ViewPager;
 
-import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 
-import com.balsikandar.crashreporter.CrashReporter;
 import com.balsikandar.crashreporter.R;
 import com.balsikandar.crashreporter.adapter.MainPagerAdapter;
 import com.balsikandar.crashreporter.utils.Constants;
@@ -49,7 +47,6 @@ import com.balsikandar.crashreporter.utils.CrashUtil;
 import com.balsikandar.crashreporter.utils.FileUtils;
 import com.balsikandar.crashreporter.utils.SimplePageChangeListener;
 
-import java.io.File;
 
 public class CrashReporterActivity extends AppCompatActivity {
 
@@ -94,23 +91,9 @@ public class CrashReporterActivity extends AppCompatActivity {
     //endregion
 
     private void clearCrashLog() {
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                String crashReportPath = TextUtils.isEmpty(CrashReporter.getCrashReportPath()) ?
-                        CrashUtil.getDefaultPath() : CrashReporter.getCrashReportPath();
-
-                File[] logs = new File(crashReportPath).listFiles();
-                for (File file : logs) {
-                    FileUtils.delete(file);
-                }
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        mainPagerAdapter.clearLogs();
-                    }
-                });
-            }
+        new Thread(() -> {
+            FileUtils.delete(CrashUtil.getDefaultPath());
+            runOnUiThread(this::recreate);
         }).start();
     }
 

@@ -28,15 +28,10 @@
 
 package ai.loko.hk.ui.constants;
 
-import android.os.Environment;
-
 public class Constant {
 
     public static final int CODE_DRAW_OVER_OTHER_APP_PERMISSION = 2084;
     public static final int CODE_FOR_SCREEN_CAPTURE = 1349;
     public static final String CLIP_POINTS = "clipsPoints";
     public static final String PROFILE_NAME = "profileName";
-
-    public static final String PATH = Environment.getExternalStorageDirectory() + "/TriviaHacK/";
-    public static final String PATH_TO_ERRORS = Environment.getExternalStorageDirectory() + "/TriviaHacK/errors";
 }
