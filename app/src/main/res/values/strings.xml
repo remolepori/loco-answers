@@ -71,7 +71,7 @@
     <string name="tess_training_data_source">tess_training_data_source</string>
     <string name="tesseract_key">tesseract_key</string>
     <string name="tesseract_title">Use Tesseract</string>
-    <string name="tesseract_detaill">When this option is on, Trivia Hack will use Tesseract OCR rather than Google Vision</string>
+    <string name="tesseract_detaill">When this option is on, Trivia Hack will use Tesseract OCR rather than Google ML Kit</string>
     <string name="grayscale_image_ocr">grayscale_image_ocr</string>
     <string name="use_gray_scale_image_for_ocr">Use Grayscale for OCR</string>
     <string name="gray_scale_detail">OCR will convert image to Grayscale(speed will decrease)</string>

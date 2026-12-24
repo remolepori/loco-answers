@@ -107,7 +107,7 @@ public class OCRFloating extends Overlay {
         if (textReader != null) textReader.close(); // not in use, the button is off during a search
         textReader = Data.IS_TESSERACT_OCR_USE
                 ? new TesseractImageTextReader(Data.TESSERACT_DATA, Data.TESSERACT_LANGUAGE)
-                : new ImageTextReader(getApplicationContext());
+                : new ImageTextReader();
         textReaderSettings = settings;
     }
 

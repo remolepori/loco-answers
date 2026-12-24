@@ -28,41 +28,43 @@
 
 package ai.loko.hk.ui.ocr;
 
-import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
-import android.util.SparseArray;
 
-import com.google.android.gms.vision.Frame;
-import com.google.android.gms.vision.text.Text;
-import com.google.android.gms.vision.text.TextBlock;
-import com.google.android.gms.vision.text.TextRecognizer;
+import com.google.android.gms.tasks.Tasks;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 import ai.loko.hk.ui.data.Data;
+import ai.loko.hk.ui.utils.Logger;
 
-/** Text recognition with Google Vision. */
+/** Text recognition with Google ML Kit. Its data is a part of the app, and it only knows Latin letters. */
 public class ImageTextReader implements TextReader {
 
-    private final TextRecognizer textRecognizer;
-
-    public ImageTextReader(Context context) {
-        textRecognizer = new TextRecognizer.Builder(context).build();
-    }
+    private final TextRecognizer textRecognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
 
     @Override
     public boolean isReady() {
-        return textRecognizer.isOperational();
+        return true;
     }
 
     @Override
     public synchronized List<String> read(Bitmap image) {
-        SparseArray<TextBlock> blocks = textRecognizer.detect(new Frame.Builder().setBitmap(image).build());
-        List<Text> lines = new ArrayList<>();
-        for (int i = 0; i < blocks.size(); i++) lines.addAll(blocks.valueAt(i).getComponents());
+        List<Text.Line> lines = new ArrayList<>();
+        try {
+            Text text = Tasks.await(textRecognizer.process(InputImage.fromBitmap(image, 0)));
+            for (Text.TextBlock block : text.getTextBlocks()) lines.addAll(block.getLines());
+        } catch (ExecutionException | InterruptedException e) {
+            Logger.logException(e);
+        }
 
         if (!Data.FAST_MODE_FOR_OCR) {
             Collections.sort(lines, (t1, t2) -> {
@@ -72,14 +74,12 @@ public class ImageTextReader implements TextReader {
         }
 
         List<String> result = new ArrayList<>();
-        for (Text line : lines) {
-            if (line.getValue() != null) result.add(line.getValue());
-        }
+        for (Text.Line line : lines) result.add(line.getText());
         return result;
     }
 
     @Override
     public synchronized void close() {
-        textRecognizer.release();
+        textRecognizer.close();
     }
 }

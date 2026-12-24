@@ -56,6 +56,7 @@ import java.util.Arrays;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.ocr.ImageTextReader;
+import ai.loko.hk.ui.ocr.ImageTextReaderTest;
 import ai.loko.hk.ui.ocr.ScreenshotterTest;
 import ai.loko.hk.ui.ocr.TesseractImageTextReader;
 import ai.loko.hk.ui.ocr.TextReader;
@@ -69,7 +70,8 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(shadows = {ScreenshotterTest.FakeHelper.class, ScreenshotterTest.FakeProjection.class, ScreenshotterTest.FakeDisplay.class})
+@Config(shadows = {ScreenshotterTest.FakeHelper.class, ScreenshotterTest.FakeProjection.class, ScreenshotterTest.FakeDisplay.class,
+        ImageTextReaderTest.FakeMlKit.class})
 public class OCRFloatingTest {
 
     @Test
@@ -128,8 +130,8 @@ public class OCRFloatingTest {
     @Config(shadows = FakeTesseract.class)
     public void followsTheSettingsWhileItRuns() {
         OCRFloating service = Robolectric.buildService(OCRFloating.class, new Intent()).create().get();
-        TextReader vision = ReflectionHelpers.getField(service, "textReader");
-        assertEquals(ImageTextReader.class, vision.getClass());
+        TextReader google = ReflectionHelpers.getField(service, "textReader");
+        assertEquals(ImageTextReader.class, google.getClass());
 
         Data.IS_TESSERACT_OCR_USE = true;
         try {
