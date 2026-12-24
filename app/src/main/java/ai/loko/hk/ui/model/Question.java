@@ -28,49 +28,55 @@
 
 package ai.loko.hk.ui.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/** A question and its possible answers, in lower case so they can be compared with web text. */
 public class Question {
 
-    private final String questionText;
-    private final String optionA;
-    private final String optionB;
-    private final String optionC;
-    private boolean isNegative;
-    private String answer;
+    private final String text;
+    private final List<String> options;
 
-
-    public boolean isNegative() {
-        return isNegative;
+    public Question(String text, List<String> options) {
+        String lower = text.trim().toLowerCase();
+        this.text = lower.endsWith("?") ? lower.substring(0, lower.length() - 1).trim() : lower;
+        List<String> lowerOptions = new ArrayList<>();
+        for (String option : options) lowerOptions.add(option.trim().toLowerCase());
+        this.options = Collections.unmodifiableList(lowerOptions);
     }
 
-    public Question setNegative(boolean negative) {
-        isNegative = negative;
-        return this;
+    /**
+     * The last optionCount lines are the options, everything above is the question.
+     *
+     * @return null if the lines do not contain a question and all options
+     */
+    public static Question fromLines(List<String> lines, int optionCount) {
+        List<String> filled = new ArrayList<>();
+        for (String line : lines) {
+            if (!line.trim().isEmpty()) filled.add(line.trim());
+        }
+        int questionLines = filled.size() - optionCount;
+        if (questionLines < 1) return null;
+
+        StringBuilder text = new StringBuilder();
+        for (String line : filled.subList(0, questionLines)) text.append(line).append(' ');
+        List<String> options = filled.subList(questionLines, filled.size());
+
+        // The question reaches into the options: at least one option was not recognized.
+        if (text.indexOf("?") == -1) {
+            for (String option : options) {
+                if (option.endsWith("?")) return null;
+            }
+        }
+        return new Question(text.toString(), options);
     }
 
-    public Question(String questionText, String optionA, String optionB, String optionC) {
-        if (questionText.contains("?")) {
-            this.questionText = questionText.substring(0, questionText.length() - 1).toLowerCase();
-        } else
-            this.questionText = questionText.toLowerCase();
-        this.optionA = optionA.toLowerCase();
-        this.optionB = optionB.toLowerCase();
-        this.optionC = optionC.toLowerCase();
+    public String getText() {
+        return text;
     }
 
-    public String getQuestionText() {
-        return questionText;
+    public List<String> getOptions() {
+        return options;
     }
-
-    public String getOptionA() {
-        return optionA;
-    }
-
-    public String getOptionB() {
-        return optionB;
-    }
-
-    public String getOptionC() {
-        return optionC;
-    }
-
 }

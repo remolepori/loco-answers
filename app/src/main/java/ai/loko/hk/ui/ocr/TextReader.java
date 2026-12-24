@@ -26,11 +26,20 @@
  *
  */
 
-package ai.loko.hk.ui.data;
+package ai.loko.hk.ui.ocr;
 
-public abstract class Which {
+import android.graphics.Bitmap;
 
-    public static boolean isFallbackDone =false;
-    protected static boolean checkForNegative;
-    public static boolean error;
+import java.util.List;
+
+/** Reads the lines of text in an image, from top to bottom. */
+public interface TextReader {
+
+    /** @return false if the data for the text recognition is missing */
+    boolean isReady();
+
+    List<String> read(Bitmap image);
+
+    /** Waits for a running {@link #read}, so do not call it on the main thread. */
+    void close();
 }

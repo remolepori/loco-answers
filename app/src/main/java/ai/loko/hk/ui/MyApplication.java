@@ -39,6 +39,7 @@ import androidx.multidex.MultiDex;
 import com.balsikandar.crashreporter.CrashReporter;
 
 import ai.loko.hk.ui.constants.Constant;
+import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.utils.SpUtil;
 
 public class MyApplication extends Application {
@@ -47,6 +48,7 @@ public class MyApplication extends Application {
         super.onCreate();
         SpUtil.getInstance().init(this);
         CrashReporter.initialize(this, Constant.PATH_TO_ERRORS);
+        Data.load(this);
         notificationChannel();
     }
 

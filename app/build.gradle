@@ -32,6 +32,7 @@ apply plugin: 'com.android.application'
 android {
     namespace 'ui'
     buildFeatures { buildConfig true }
+    testOptions { unitTests.includeAndroidResources true }
     compileSdkVersion 34
 
     defaultConfig {
@@ -109,6 +110,6 @@ dependencies {
     implementation project(path: ':crashreporter')
     implementation 'cz.adaptech.tesseract4android:tesseract4android:4.8.0'
 
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }
-
-

@@ -33,12 +33,11 @@ import android.content.Intent;
 import android.os.AsyncTask;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.Toast;
 
+import java.util.Arrays;
 import java.util.List;
 
 import ai.loko.hk.ui.answers.Engine;
-import ai.loko.hk.ui.data.Which;
 import ai.loko.hk.ui.model.Question;
 import ai.loko.hk.ui.services.Floating;
 import ai.loko.hk.ui.utils.CustomToast;
@@ -394,10 +393,8 @@ public class Accessibility extends AccessibilityService {
         }
     }
 
-    synchronized private void findAnswer(String question, String option1, String option2, String option3) {
-        synchronized (this) {
-            new Update().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR,question, option1, option2, option3);
-        }
+    private void findAnswer(String question, String... options) {
+        new Update().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, new Question(question, Arrays.asList(options)));
     }
 
     public void showCustomAlert(String msg) {
@@ -412,47 +409,24 @@ public class Accessibility extends AccessibilityService {
     protected void onServiceConnected() {
     }
 
-    private class Update extends AsyncTask<String, Void, String> {
-        //FindAnswers obj;
+    private class Update extends AsyncTask<Question, Void, Integer> {
 
-        Engine engine;
-
+        private Engine engine;
 
         @Override
-        protected void onPostExecute(String s) {
-            super.onPostExecute(s);
-           
+        protected Integer doInBackground(Question... questions) {
+            android.os.Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND + THREAD_PRIORITY_MORE_FAVORABLE);
+            engine = new Engine(questions[0]);
+            return engine.search();
+        }
+
+        @Override
+        protected void onPostExecute(Integer answer) {
             Intent i = new Intent(getApplicationContext(), Floating.class);
-            i.putExtra("option1", engine.getA1());
-            i.putExtra("option2", engine.getB2());
-            i.putExtra("option3", engine.getC3());
-            i.putExtra("optionRed", s);
+            i.putExtra(Floating.EXTRA_LABELS, engine.getLabels());
+            i.putExtra(Floating.EXTRA_ANSWER, answer);
             i.setAction("search");
             startService(i);
         }
-
-        @Override
-        protected void onProgressUpdate(Void... values) {
-            super.onProgressUpdate(values);
-        }
-
-        @Override
-        protected String doInBackground(String... strings) {
-            android.os.Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND + THREAD_PRIORITY_MORE_FAVORABLE);
-
-            engine = new Engine(new Question(strings[0], strings[1], strings[2], strings[3]));
-            engine.search();
-
-            if (!engine.isError()) {
-                return engine.getAnswer();
-            } else {
-                engine = new Engine(new Question(strings[0], strings[1], strings[2], strings[3]));
-                return engine.search();
-            }
-
-
-        }
     }
-
-
 }

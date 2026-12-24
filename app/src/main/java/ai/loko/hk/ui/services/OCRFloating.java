@@ -34,13 +34,11 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.os.AsyncTask;
 import android.os.Build;
 import android.os.IBinder;
-import android.util.Log;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -51,11 +49,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
 import com.dd.processbutton.iml.ActionProcessButton;
+
+import java.util.Collections;
+import java.util.List;
 
 import ai.loko.hk.ui.MainActivity;
 import ai.loko.hk.ui.answers.Engine;
@@ -66,6 +66,7 @@ import ai.loko.hk.ui.ocr.ImageTextReader;
 import ai.loko.hk.ui.ocr.Points;
 import ai.loko.hk.ui.ocr.Screenshotter;
 import ai.loko.hk.ui.ocr.TesseractImageTextReader;
+import ai.loko.hk.ui.ocr.TextReader;
 import ai.loko.hk.ui.utils.Utils;
 import ui.R;
 
@@ -73,27 +74,23 @@ import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 import static android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE;
 
 
-@RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
 public class OCRFloating extends Service {
 
-    private static final String TAG = OCRFloating.class.getSimpleName();
-    public static boolean isGoogle = true;
+    public static final String EXTRA_OPTION_COUNT = "optionCount";
+    /** Number of options the running overlay looks for, 0 if it is not running. */
+    public static int runningOptionCount = 0;
+
     ActionProcessButton getAnswer;
 
     int[] coordinate = new int[4];
     private NotificationManagerCompat notificationManager;
     private WindowManager mWindowManager;
     private View mFloatingView;
-    private TextView option1, option2, option3;
+    private TextView[] options;
     private WindowManager.LayoutParams params;
-    private ImageTextReader imageTextReader;
-    private TesseractImageTextReader tesseractImageTextReader;
+    private TextReader textReader;
     private int width, height;
-    // private Bitmap mBitmap;
-
-    public OCRFloating() {
-    }
-
+    private int optionCount = 3;
 
     @Override
     public void onCreate() {
@@ -158,25 +155,28 @@ public class OCRFloating extends Service {
         getAnswer = mFloatingView.findViewById(R.id.getanswer1);
         getAnswer.setMode(ActionProcessButton.Mode.PROGRESS);
 
-        option1 = mFloatingView.findViewById(R.id.optionA);
-        option2 = mFloatingView.findViewById(R.id.optionB);
-        option3 = mFloatingView.findViewById(R.id.optionC);
+        options = new TextView[]{
+                mFloatingView.findViewById(R.id.optionA),
+                mFloatingView.findViewById(R.id.optionB),
+                mFloatingView.findViewById(R.id.optionC),
+                mFloatingView.findViewById(R.id.optionD)};
 
-        imageTextReader = new ImageTextReader(getApplicationContext());
-
-        String path;
-        switch (Data.TESSERACT_DATA) {
-            case "best":
-                path = Constant.TESSERACT_PATH_BEST;
-                break;
-            case "standard":
-                path = Constant.TESSERACT_PATH_STANDARD;
-                break;
-            default:
-                path = Constant.TESSERACT_PATH_FAST;
+        if (Data.IS_TESSERACT_OCR_USE) {
+            String path;
+            switch (Data.TESSERACT_DATA) {
+                case "best":
+                    path = Constant.TESSERACT_PATH_BEST;
+                    break;
+                case "standard":
+                    path = Constant.TESSERACT_PATH_STANDARD;
+                    break;
+                default:
+                    path = Constant.TESSERACT_PATH_FAST;
+            }
+            textReader = new TesseractImageTextReader(path, Data.TESSERACT_LANGUAGE);
+        } else {
+            textReader = new ImageTextReader(getApplicationContext());
         }
-
-        tesseractImageTextReader = TesseractImageTextReader.geInstance(path, Data.TESSERACT_LANGUAGE);
 
         Display display = getWindowManager().getDefaultDisplay();
         Point size = new Point();
@@ -191,13 +191,12 @@ public class OCRFloating extends Service {
         getAnswer.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                OCRFloating.isGoogle = true;
                 getAnswer.setProgress(10);
                 screenshotter.takeScreenshot(new Screenshotter.ScreenshotCallback() {
                     @Override
                     public void onScreenshot(Bitmap bitmap) {
                         getAnswer.setProgress(25);
-
+                        getAnswer.setEnabled(false);
                         new ProcessImageAndSearch().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, bitmap);
                     }
                 });
@@ -212,13 +211,15 @@ public class OCRFloating extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String action = "";
-        if (intent != null)
-            action = intent.getAction();
-        if (action != null && action.equalsIgnoreCase("stop")) {
+        if (intent != null && "stop".equalsIgnoreCase(intent.getAction())) {
             stopSelf();
+        } else if (intent != null) {
+            optionCount = intent.getIntExtra(EXTRA_OPTION_COUNT, 3);
+            runningOptionCount = optionCount;
+            mFloatingView.findViewById(R.id.rowD).setVisibility(optionCount == 4 ? View.VISIBLE : View.GONE);
         }
-        return super.onStartCommand(intent, flags, startId);
+        // A restart by the system would have no permission for screenshots.
+        return START_NOT_STICKY;
     }
 
     private void notification() {
@@ -244,7 +245,8 @@ public class OCRFloating extends Service {
         super.onDestroy();
         if (mFloatingView != null) mWindowManager.removeView(mFloatingView);
         notificationManager.cancelAll();
-
+        runningOptionCount = 0;
+        AsyncTask.execute(textReader::close);
     }
 
     WindowManager getWindowManager() {
@@ -256,55 +258,33 @@ public class OCRFloating extends Service {
         return null;
     }
 
-    private class ProcessImageAndSearch extends AsyncTask<Bitmap, Integer, String> {
-        private String[] questionAndOption;
+    private class ProcessImageAndSearch extends AsyncTask<Bitmap, Integer, Integer> {
         private Bitmap croppedGrayscaleImage;
-        private Engine engine;
+        private List<String> lines = Collections.emptyList();
+        private String[] labels;
+        private int errorMessage;
 
         @Override
-        protected void onPostExecute(final String s) {
-            if (s != null) {
-                option1.setText(engine.getA1());
-                option2.setText(engine.getB2());
-                option3.setText(engine.getC3());
-
-                switch (s) {
-                    case "a":
-                        option1.setTextColor(Color.RED);
-                        option2.setTextColor(Color.BLACK);
-                        option3.setTextColor(Color.BLACK);
-                        break;
-                    case "b":
-                        option2.setTextColor(Color.RED);
-                        option3.setTextColor(Color.BLACK);
-                        option1.setTextColor(Color.BLACK);
-                        break;
-                    case "c":
-                        option3.setTextColor(Color.RED);
-                        option1.setTextColor(Color.BLACK);
-                        option2.setTextColor(Color.BLACK);
-                        break;
-                }
-            } else if (questionAndOption.length > 0) {
-                Toast.makeText(getApplicationContext(), questionAndOption[0], Toast.LENGTH_SHORT).show();
+        protected void onPostExecute(Integer answer) {
+            Utils.showAnswer(options, labels, answer);
+            if (answer == Engine.NO_ANSWER) {
+                Toast.makeText(getApplicationContext(), errorMessage, Toast.LENGTH_SHORT).show();
             }
             getAnswer.setProgress(100);
+            getAnswer.setEnabled(true);
 
             if (Data.IMAGE_LOGS_STORAGE) {
-                new Thread() {
-                    @Override
-                    public void run() {
-                        Utils.writeToStorage(croppedGrayscaleImage);
-                        Utils.writeToStorage(questionAndOption);
-                    }
-                }.start();
+                AsyncTask.execute(() -> {
+                    Utils.writeToStorage(croppedGrayscaleImage);
+                    Utils.writeToStorage(lines);
+                });
             }
         }
 
         @Override
-        protected String doInBackground(Bitmap... bitmaps) {
-            Log.d(TAG, "doInBackground: ");
+        protected Integer doInBackground(Bitmap... bitmaps) {
             android.os.Process.setThreadPriority(THREAD_PRIORITY_BACKGROUND + THREAD_PRIORITY_MORE_FAVORABLE);
+            labels = new String[optionCount];
             if (coordinate[2] == 0 || coordinate[3] == 0) {
                 coordinate[2] = width;
                 coordinate[3] = height;
@@ -312,7 +292,6 @@ public class OCRFloating extends Service {
             croppedGrayscaleImage = Bitmap.createBitmap(bitmaps[0], coordinate[0], coordinate[1], coordinate[2] - coordinate[0], coordinate[3] - coordinate[1]);
 
             if (Data.GRAYSCALE_IAMGE_FOR_OCR) {
-                Log.d(TAG, "doInBackground: converting to grayscale");
                 croppedGrayscaleImage = Utils.convertToGrayscale(croppedGrayscaleImage);
             }
             if (Data.ENLARGE_IMAGE_FOR_OCR) {
@@ -320,25 +299,23 @@ public class OCRFloating extends Service {
             }
             publishProgress(40);
 
-            if (Data.IS_TESSERACT_OCR_USE)
-                questionAndOption = tesseractImageTextReader.getTextFromBitmap(croppedGrayscaleImage);
-            else
-                questionAndOption = imageTextReader.getTextFromBitmap(croppedGrayscaleImage);
-
-            publishProgress(65);
-            if (questionAndOption.length == 5) {
-                engine = new Engine(new Question(questionAndOption[0], questionAndOption[1], questionAndOption[2], questionAndOption[3]));
-                engine.search();
-                if (!engine.isError()) {
-                    publishProgress(90);
-                    return engine.getAnswer();
-                } else {
-                    engine = new Engine(new Question(questionAndOption[0], questionAndOption[1], questionAndOption[2], questionAndOption[3]));
-                    publishProgress(90);
-                    return engine.search();
-                }
+            if (!textReader.isReady()) {
+                errorMessage = R.string.ocr_not_ready;
+                return Engine.NO_ANSWER;
             }
-            return null;
+            lines = textReader.read(croppedGrayscaleImage);
+            publishProgress(65);
+
+            Question question = Question.fromLines(lines, optionCount);
+            if (question == null) {
+                errorMessage = R.string.options_not_recognized;
+                return Engine.NO_ANSWER;
+            }
+            Engine engine = new Engine(question);
+            int answer = engine.search();
+            labels = engine.getLabels();
+            errorMessage = R.string.no_answer_found;
+            return answer;
         }
 
         @Override

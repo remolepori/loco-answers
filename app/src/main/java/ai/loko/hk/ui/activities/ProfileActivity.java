@@ -29,8 +29,6 @@
 package ai.loko.hk.ui.activities;
 
 import android.Manifest;
-import android.app.ActivityManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.projection.MediaProjectionManager;
@@ -41,7 +39,6 @@ import android.os.Bundle;
 import android.provider.Settings;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import com.google.android.material.snackbar.Snackbar;
 import androidx.core.app.ActivityCompat;
@@ -61,7 +58,6 @@ import java.util.List;
 
 import ai.loko.hk.ui.adapters.ProfileAdapter;
 import ai.loko.hk.ui.constants.Constant;
-import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.db.AppDatabase;
 import ai.loko.hk.ui.db.ProfileEntity;
 import ai.loko.hk.ui.listeners.ListItemSwipeListener;
@@ -70,11 +66,9 @@ import ai.loko.hk.ui.model.Profile;
 import ai.loko.hk.ui.ocr.MediaProjectionHelper;
 import ai.loko.hk.ui.ocr.Points;
 import ai.loko.hk.ui.services.OCRFloating;
-import ai.loko.hk.ui.services.option4.OCRFloating4;
 import cn.pedant.SweetAlert.SweetAlertDialog;
 import ui.R;
 
-@RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
 public class ProfileActivity extends AppCompatActivity implements ListItemSwipeListener.RecyclerItemTouchHelperListener {
 
     private static final int CODE_FOR_CROP = 272;
@@ -88,7 +82,6 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
     private ProfileAdapter mProfileAdapter;
 
     private AppDatabase db;
-    private MediaProjectionManager mMediaProjectionManager;
     private Intent mScreenshotIntent;
 
     private void takeNecessaryPermission() {
@@ -126,10 +119,8 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
 
         takeNecessaryPermission();
 
-        if (Data.IS_THIS_REQUEST_FOR_OPTION_FOUR)
-            mScreenshotIntent = new Intent(this, OCRFloating4.class);
-        else
-            mScreenshotIntent = new Intent(this, OCRFloating.class);
+        mScreenshotIntent = new Intent(this, OCRFloating.class)
+                .putExtra(OCRFloating.EXTRA_OPTION_COUNT, getIntent().getIntExtra(OCRFloating.EXTRA_OPTION_COUNT, 3));
 
         mRecyclerView = findViewById(R.id.recycler_view);
         mProfileAdapter = new ProfileAdapter(getApplicationContext(), profiles);
@@ -166,10 +157,8 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
 
     private void startOCR() {
         if (canOverdraw()) {
-            if (!isServiceRunning(OCRFloating.class)) {
-                mMediaProjectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                startActivityForResult(mMediaProjectionManager.createScreenCaptureIntent(), Constant.CODE_FOR_SCREEN_CAPTURE);
-            }
+            MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(manager.createScreenCaptureIntent(), Constant.CODE_FOR_SCREEN_CAPTURE);
         } else {
             requestOverlayPermission();
         }
@@ -190,8 +179,9 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
                 break;
             }
             case Constant.CODE_FOR_SCREEN_CAPTURE: {
-                MediaProjectionHelper.setMediaProjectionManager(mMediaProjectionManager);
                 MediaProjectionHelper.setScreenshotPermission(data);
+                // A running overlay would keep its old profile and number of options.
+                stopService(mScreenshotIntent);
                 startService(mScreenshotIntent);
                 finish();
                 break;
@@ -223,16 +213,6 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
         } else {
             Toast.makeText(this, "You do not need it", Toast.LENGTH_SHORT).show();
         }
-    }
-
-    private boolean isServiceRunning(Class<?> serviceClass) {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (serviceClass.getName().equals(service.service.getClassName())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private Profile getProfileForView(ProfileEntity profileEntity) {

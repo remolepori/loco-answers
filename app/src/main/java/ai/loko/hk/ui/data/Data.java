@@ -28,40 +28,41 @@
 
 package ai.loko.hk.ui.data;
 
-import java.security.PublicKey;
-import java.util.ArrayList;
-import java.util.Arrays;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.preference.PreferenceManager;
 
+import ui.R;
 
+/** The settings of the user, see {@link #load}. */
 public class Data {
-    //public static final String USER_AGENT = "Mozilla/5.0 (Windows NT 6.1; Win64; x64)";
     public static final String USER_AGENT = System.getProperty("http.agent");
+
+    // Both answer a plain request with real results. Google only sends a script, Startpage blocks the app.
+    public static final String DEFAULT_SEARCH_URL = "https://html.duckduckgo.com/html/?q=";
+    public static final String FALLBACK_SEARCH_ENGINE = "https://www.bing.com/search?q=";
+
+    public static String BASE_SEARCH_URL = DEFAULT_SEARCH_URL;
     public static boolean GRAYSCALE_IAMGE_FOR_OCR = false;
-    public static boolean ENLARGE_IMAGE_FOR_OCR=false;
-    private static final String[] remove = {"name",
-            "does", "do", "is", "am", "are", "have", "has", "been", "did", "was", "not", "least", "never", "don't", "haven't", "didn't", "wasn't", "except", "wouldn't", "itsn't",
-            "were", "had", "will", "would", "shall", "can", "should", "could", "may", "might", "need", "come", "comes", "means",
-            "what", "who", "which", "whom", "why", "how", "when", "where",
-            "of", "on", "these", "that", "this", "those", "there", "their", "at", "between", "from", "since", "for",
-            "they", "and", "the", "a", "an", "with", "as", "by", "in", "to", "into", "also", "but",
-            "i", "my", "me", "we", "our", "you", "your", "he", "his", "him", "himself", "them", "themselves", "it", "its", "myself", "she", "her", "yourselves",
-            "&", ".", "?", ",", "matched", "paired", "pair"
-    };
-    public static final ArrayList<String> removeWords = new ArrayList<>(Arrays.asList(remove));
-
-    public static String BASE_SEARCH_URL = "https://www.google.com/search?q=";
-    public static String FALLBACK_SEARCH_ENGINE = "https://www.startpage.com/do/search?q=";
-
-    public static String skip = "the of a an ? & and , in - ";
+    public static boolean ENLARGE_IMAGE_FOR_OCR = false;
     public static boolean IMAGE_LOGS_STORAGE = true;
     public static boolean IS_TESSERACT_OCR_USE = false;
     public static String TESSERACT_LANGUAGE = "eng";
     public static boolean FAST_MODE_FOR_OCR = false;
+    public static String TESSERACT_DATA = "fast";
 
-    public static String TESSERACT_DATA="fast";
-
-    private static String[] negativeWords = {"not", "least", "never", "incorrect", "incorrectly", "none", "cannot", "can't", "didn't"};
-    public static final ArrayList<String> removeNegativeWords = new ArrayList<>(Arrays.asList(negativeWords));
-
-    public static boolean IS_THIS_REQUEST_FOR_OPTION_FOUR=false;
+    /** Reads the settings. Called at app start and when the user comes back from the settings. */
+    public static void load(Context context) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        boolean customEngine = prefs.getBoolean(context.getString(R.string.custom_search_engine), false);
+        BASE_SEARCH_URL = prefs.getString(
+                context.getString(customEngine ? R.string.custom_search_engine_url : R.string.search_engine_key), DEFAULT_SEARCH_URL);
+        GRAYSCALE_IAMGE_FOR_OCR = prefs.getBoolean(context.getString(R.string.grayscale_image_ocr), false);
+        ENLARGE_IMAGE_FOR_OCR = prefs.getBoolean(context.getString(R.string.enlarge_image_key), false);
+        IMAGE_LOGS_STORAGE = prefs.getBoolean(context.getString(R.string.save_image_and_file_to_storage_key), true);
+        IS_TESSERACT_OCR_USE = prefs.getBoolean(context.getString(R.string.tesseract_key), false);
+        FAST_MODE_FOR_OCR = prefs.getBoolean(context.getString(R.string.fast_mode_key), false);
+        TESSERACT_LANGUAGE = prefs.getString(context.getString(R.string.language_for_tesseract), "eng");
+        TESSERACT_DATA = prefs.getString(context.getString(R.string.tess_training_data_source), "fast");
+    }
 }

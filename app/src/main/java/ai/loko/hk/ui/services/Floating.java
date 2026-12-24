@@ -33,7 +33,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
-import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.IBinder;
@@ -53,6 +52,8 @@ import com.dd.processbutton.iml.ActionProcessButton;
 
 import ai.loko.hk.ui.MainActivity;
 import ai.loko.hk.ui.activities.ForegroundActivity;
+import ai.loko.hk.ui.answers.Engine;
+import ai.loko.hk.ui.utils.Utils;
 import ui.R;
 
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
@@ -61,12 +62,15 @@ import static android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE;
 
 public class Floating extends Service {
 
+    public static final String EXTRA_LABELS = "labels";
+    public static final String EXTRA_ANSWER = "answer";
+
     ActionProcessButton getAnswer;//, wiki;
     private NotificationManager notificationManager;
     //public static boolean isGoogle = true;
     private WindowManager mWindowManager;
     private View mFloatingView;
-    private TextView option1, option2, option3;//answer;
+    private TextView[] options;
 
 
     public Floating() {
@@ -155,9 +159,10 @@ public class Floating extends Service {
         getAnswer.setMode(ActionProcessButton.Mode.ENDLESS);
         //wiki.setMode(ActionProcessButton.Mode.ENDLESS);
 
-        option1 = mFloatingView.findViewById(R.id.optionA);
-        option2 = mFloatingView.findViewById(R.id.optionB);
-        option3 = mFloatingView.findViewById(R.id.optionC);
+        options = new TextView[]{
+                mFloatingView.findViewById(R.id.optionA),
+                mFloatingView.findViewById(R.id.optionB),
+                mFloatingView.findViewById(R.id.optionC)};
 
         //answer = mFloatingView.findViewById(R.id.answer);
 
@@ -185,38 +190,11 @@ public class Floating extends Service {
         if (intent != null)
             action = intent.getAction();
         if (action != null && action.equalsIgnoreCase("search")) {
-            String option11 = intent.getStringExtra("option1");
-            String option22 = intent.getStringExtra("option2");
-            String option33 = intent.getStringExtra("option3");
-
-
-            String s = intent.getStringExtra("optionRed");
-            option1.setText(option11);
-            option2.setText(option22);
-            option3.setText(option33);
-
-
-            // wiki.setProgress(0);
+            int answer = intent.getIntExtra(EXTRA_ANSWER, Engine.NO_ANSWER);
+            Utils.showAnswer(options, intent.getStringArrayExtra(EXTRA_LABELS), answer);
             getAnswer.setProgress(0);
-            switch (s) {
-                case "a":
-                    option1.setTextColor(Color.RED);
-                    option2.setTextColor(Color.BLACK);
-                    option3.setTextColor(Color.BLACK);
-                    break;
-                case "b":
-                    option2.setTextColor(Color.RED);
-                    option3.setTextColor(Color.BLACK);
-                    option1.setTextColor(Color.BLACK);
-                    break;
-                case "c":
-                    option3.setTextColor(Color.RED);
-                    option1.setTextColor(Color.BLACK);
-                    option2.setTextColor(Color.BLACK);
-                    break;
-                default:
-                    Toast.makeText(this, "You are also genius:Some error occurred", Toast.LENGTH_SHORT).show();
-                    break;
+            if (answer == Engine.NO_ANSWER) {
+                Toast.makeText(this, R.string.no_answer_found, Toast.LENGTH_SHORT).show();
             }
         } else if (action != null && action.equalsIgnoreCase("stop")) {
             stopSelf();

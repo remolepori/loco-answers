@@ -1,0 +1,114 @@
+/*
+ *   Copyright (C) 2018 SHUBHAM TYAGI
+ *
+ *    This file is part of Trivia Hack.
+ *     Licensed under the GNU GENERAL PUBLIC LICENSE, Version 3.0 (the "License"); you may not
+ *     use this file except in compliance with the License. You may obtain a copy of
+ *     the License at
+ *
+ *     https://www.gnu.org/licenses/gpl-3.0
+ *
+ *    Trivia Hack is free software: you can redistribute it and/or modify
+ *    it under the terms of the GNU General Public License as published by
+ *    the Free Software Foundation, either version 3 of the License, or
+ *    (at your option) any later version.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with Trivia Hack.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ *
+ *     Unless required by applicable law or agreed to in writing, software
+ *     distributed under the License is distributed on an "AS IS" BASIS,
+ *     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *     See the License for the specific language governing permissions and
+ *     limitations under the License.
+ *
+ *
+ */
+
+package ai.loko.hk.ui.answers;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+
+import java.io.IOException;
+import java.util.Arrays;
+
+import ai.loko.hk.ui.data.Data;
+import ai.loko.hk.ui.model.Question;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+
+@RunWith(RobolectricTestRunner.class)
+public class EngineTest {
+
+    /** A null page means that the search engine cannot be reached. */
+    private static Engine engine(final String page, final String fallbackPage, String question, String... options) {
+        return new Engine(new Question(question, Arrays.asList(options))) {
+            @Override
+            String fetch(String searchUrl, String query) throws IOException {
+                String result = searchUrl.equals(Data.FALLBACK_SEARCH_ENGINE) ? fallbackPage : page;
+                if (result == null) throw new IOException("blocked");
+                return result;
+            }
+        };
+    }
+
+    @Test
+    public void mostHitsWin() {
+        assertEquals(1, engine("lion tiger tiger", "", "which cat?", "Lion", "Tiger", "Bear").search());
+    }
+
+    @Test
+    public void negativeQuestionPicksFewestHits() {
+        assertEquals(2, engine("lion lion tiger", "", "which is not a cat?", "Lion", "Tiger", "Bear").search());
+    }
+
+    @Test
+    public void negativeQuestionStaysNegativeInFallback() {
+        assertEquals(2, engine(null, "lion lion tiger", "which is not a cat?", "Lion", "Tiger", "Bear").search());
+        assertEquals(2, engine("no hits", "lion lion tiger", "which is not a cat?", "Lion", "Tiger", "Bear").search());
+    }
+
+    @Test
+    public void negativeTieDoesNotPickTheMostHits() {
+        assertEquals(1, engine("aa dd dd dd dd", "", "which is not x", "aa", "bb", "cc", "dd").search());
+    }
+
+    @Test
+    public void noAnswerWithoutHits() {
+        assertEquals(Engine.NO_ANSWER, engine("nothing", "nothing", "q", "lion", "tiger", "bear").search());
+    }
+
+    @Test
+    public void noAnswerButOptionsWhenOffline() {
+        Engine engine = engine(null, null, "q", "lion", "tiger", "bear");
+        assertEquals(Engine.NO_ANSWER, engine.search());
+        assertArrayEquals(new String[]{"lion", "tiger", "bear"}, engine.getLabels());
+    }
+
+    @Test
+    public void positionDoesNotChangeTheScore() {
+        String page = "new york new york new york city oslo oslo oslo oslo";
+        assertEquals(3, engine(page, "", "q", "paris", "rome", "oslo", "new york").search());
+        assertEquals(0, engine(page, "", "q", "new york", "rome", "oslo", "paris").search());
+    }
+
+    @Test
+    public void singleLettersAndSymbolsAreCounted() {
+        assertEquals(0, engine("n n n is nitrogen, k", "", "symbol of nitrogen", "N", "K", "P").search());
+        assertEquals(0, engine("it is 50% or 50%, not 10", "", "how much", "50%", "10", "7").search());
+        assertEquals(1, Score.count("he", "he, the, she"));
+        assertEquals(0, Score.count("", "a b c"));
+    }
+
+    @Test
+    public void enginesDoNotShareState() {
+        Engine first = engine(null, "lion lion tiger", "which is not a cat?", "Lion", "Tiger", "Bear");
+        Engine second = engine("lion lion tiger", "bear", "which cat?", "Lion", "Tiger", "Bear");
+        first.search();
+        assertEquals(0, second.search());
+    }
+}

@@ -57,12 +57,12 @@
     <string name="custom_search_engine_url">custom_search_engine_url</string>
 
     <string-array name="list_preference_url_list">
-        <item>https://www.google.com/search?q="</item>
+        <item>https://www.google.com/search?q=</item>
         <item>https://www.bing.com/search?q=</item>
-        <item>https://duckduckgo.com/?q=</item>
+        <item>https://html.duckduckgo.com/html/?q=</item>
         <item>https://www.yandex.com/search/?text=</item>
         <item>https://in.search.yahoo.com/search?p=</item>
-        <item>https://www.ask.com/web?q="</item>
+        <item>https://www.ask.com/web?q=</item>
         <item>https://www.startpage.com/do/search?query=</item>
         <item>https://searx.me/?q=</item>
         <item>https://search.aol.com/aol/search;?q=</item>
@@ -120,6 +120,9 @@
     <string name="fast_mode_summary">When this option is on Trivia Hack will find Answer fast but there may be misbehave by Trivia Hack(Not work when tesseract ocr is in use)</string>
     <string name="d">D:</string>
     <string name="option_d">Option D</string>
+    <string name="no_answer_found">No answer found</string>
+    <string name="options_not_recognized">Could not read the question and all options</string>
+    <string name="ocr_not_ready">Text recognition is not ready. Check the OCR data in the settings and your internet connection</string>
     <string name="enlarge_image_key">enlarge_image_key</string>
     <string name="enlarge_image_summary">If enabled,Image will be enlarged(only use when ocr doesn\'t read option correctly otherwise it will not do anything but reduce performance)</string>
     <string name="enlarge_image_title">Enlarge image</string>

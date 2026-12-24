@@ -18,18 +18,8 @@ public class MediaProjectionHelper {
      */
     public static Intent screenshotPermission;
     //private static int resultCodeForPermission;
-    private static MediaProjectionManager mediaProjectionManager;
     private static MediaProjection mMediaProjection;
 
-
-    /**
-     * Sets media projection manager.
-     *
-     * @param mediaProjectionManager the media projection manager
-     */
-    public static void setMediaProjectionManager(MediaProjectionManager mediaProjectionManager) {
-        MediaProjectionHelper.mediaProjectionManager = mediaProjectionManager;
-    }
 
     /**
      * Sets screenshot permission.

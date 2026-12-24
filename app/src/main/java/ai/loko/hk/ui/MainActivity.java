@@ -32,7 +32,6 @@ import android.Manifest;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
@@ -40,7 +39,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Menu;
@@ -65,7 +63,6 @@ import ai.loko.hk.ui.constants.Constant;
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.services.Floating;
 import ai.loko.hk.ui.services.OCRFloating;
-import ai.loko.hk.ui.services.option4.OCRFloating4;
 import ai.loko.hk.ui.utils.Logger;
 import cn.pedant.SweetAlert.SweetAlertDialog;
 import ui.BuildConfig;
@@ -76,7 +73,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int REQUEST_CODE_STORAGE_PERMISSION = 153;
     private final Handler mHandler = new Handler();
-    SharedPreferences sharedPref;
     private Intent mFloatingIntent;
     private Button mOverlayPermmissionBtn, mAccessibilityPermissionBtn, startStopBtnLegacy, ocrBtn;
     private Button mOCRBtn4;
@@ -98,8 +94,6 @@ public class MainActivity extends AppCompatActivity {
 
         mOCRBtn4 = findViewById(R.id.ocr_btn5_4);
 
-        sharedPref = PreferenceManager.getDefaultSharedPreferences(this);
-
         startStopBtnLegacy.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -110,42 +104,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            ocrBtn.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    if (isServiceRunning(OCRFloating.class)) {
-                        stopService(new Intent(MainActivity.this, OCRFloating.class));
-                    } else if (isNetworkAvailable()) {
-                        Data.IS_THIS_REQUEST_FOR_OPTION_FOUR = false;
-                        startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-                    } else {
-                        showAlertNetworkNotAvailable();
-                    }
-                }
-            });
-
-
-            mOCRBtn4.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (isServiceRunning(OCRFloating4.class)) {
-                        Data.IS_THIS_REQUEST_FOR_OPTION_FOUR = false;
-                        stopService(new Intent(MainActivity.this, OCRFloating4.class));
-                    } else if (isNetworkAvailable()) {
-                        Data.IS_THIS_REQUEST_FOR_OPTION_FOUR = true;
-                        startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-                    } else {
-                        showAlertNetworkNotAvailable();
-
-                    }
-                }
-            });
-
-        } else {
-            ocrBtn.setVisibility(View.GONE);
-            mOCRBtn4.setVisibility(View.GONE);
-        }
+        ocrBtn.setOnClickListener(view -> toggleOcr(3));
+        mOCRBtn4.setOnClickListener(view -> toggleOcr(4));
 
         givePermission();
 
@@ -157,6 +117,17 @@ public class MainActivity extends AppCompatActivity {
                 .setUpdateFrom(UpdateFrom.JSON)
                 .setUpdateJSON("https://raw.githubusercontent.com/SubhamTyagi/loco-answers/master/update-changelog.json")
                 .start();
+    }
+
+    private void toggleOcr(int optionCount) {
+        if (OCRFloating.runningOptionCount == optionCount) {
+            stopService(new Intent(this, OCRFloating.class));
+            showOcrButtons(0);
+        } else if (isNetworkAvailable()) {
+            startActivity(new Intent(this, ProfileActivity.class).putExtra(OCRFloating.EXTRA_OPTION_COUNT, optionCount));
+        } else {
+            showAlertNetworkNotAvailable();
+        }
     }
 
     private void takeStoragePermission() {
@@ -311,24 +282,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
-
-        if (sharedPref.getBoolean(getString(R.string.custom_search_engine), false))
-            Data.BASE_SEARCH_URL = sharedPref.getString(getString(R.string.custom_search_engine_url), "https://www.google.com/search?q=");
-        else
-            Data.BASE_SEARCH_URL = sharedPref.getString(getString(R.string.search_engine_key), "https://www.google.com/search?q=");
-
-        Data.GRAYSCALE_IAMGE_FOR_OCR = sharedPref.getBoolean(getString(R.string.grayscale_image_ocr), false);
-        Data.ENLARGE_IMAGE_FOR_OCR = sharedPref.getBoolean(getString(R.string.enlarge_image_key), false);
-
-        Data.IMAGE_LOGS_STORAGE = sharedPref.getBoolean(getString(R.string.save_image_and_file_to_storage_key), true);
-        Data.IS_TESSERACT_OCR_USE = sharedPref.getBoolean(getString(R.string.tesseract_key), false);
-        Data.FAST_MODE_FOR_OCR = sharedPref.getBoolean(getString(R.string.fast_mode_key), false);
-
-        if (Data.IS_TESSERACT_OCR_USE) {
-            Data.TESSERACT_LANGUAGE = sharedPref.getString(getString(R.string.language_for_tesseract), "eng");
-            Data.TESSERACT_DATA = sharedPref.getString(getString(R.string.tess_training_data_source), "fast");
-        }
-
+        Data.load(this);
         setButtonsColorsAndText();
         super.onResume();
     }
@@ -355,21 +309,17 @@ public class MainActivity extends AppCompatActivity {
             startStopBtnLegacy.setText(R.string.start);
             startStopBtnLegacy.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
         }
-        if (isServiceRunning(OCRFloating.class)) {
-            ocrBtn.setText(R.string.ocr_btn_txt_stop);
-            ocrBtn.setBackgroundColor(getResources().getColor(R.color.btnred));
-        } else {
-            ocrBtn.setText(R.string.ocr_btn_txt);
-            ocrBtn.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
-        }
+        showOcrButtons(OCRFloating.runningOptionCount);
+    }
 
-        if (isServiceRunning(OCRFloating4.class)) {
-            mOCRBtn4.setText(R.string.ocr_btn_txt_stop);
-            mOCRBtn4.setBackgroundColor(getResources().getColor(R.color.btnred));
-        } else {
-            mOCRBtn4.setText(R.string.ocr_btn_txt_4);
-            mOCRBtn4.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
-        }
+    private void showOcrButtons(int runningOptionCount) {
+        showOcrButton(ocrBtn, runningOptionCount == 3, R.string.ocr_btn_txt);
+        showOcrButton(mOCRBtn4, runningOptionCount == 4, R.string.ocr_btn_txt_4);
+    }
+
+    private void showOcrButton(Button button, boolean running, int startText) {
+        button.setText(running ? R.string.ocr_btn_txt_stop : startText);
+        button.setBackgroundColor(getResources().getColor(running ? R.color.btnred : android.R.color.holo_green_dark));
     }
 
     private void about() {
