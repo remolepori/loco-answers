@@ -102,11 +102,11 @@
     <string name="no_answer_found">No clear answer found</string>
     <string name="download_finished">Download finished</string>
     <string name="download_failed">Download failed</string>
-    <string name="download_failed_detail">The setting was not changed. Check the internet connection and the free storage</string>
+    <string name="download_failed_detail">The setting was not changed. Check the internet connection, the free storage and the storage permission of this app</string>
     <string name="screenshot_failed">Could not take a screenshot</string>
     <string name="no_image_selected">Select a screenshot first</string>
     <string name="options_not_recognized">Could not read the question and all options</string>
-    <string name="ocr_not_ready">Text recognition is not ready. Check the OCR data in the settings and your internet connection</string>
+    <string name="ocr_not_ready">Text recognition not ready. Check OCR data, internet and storage permission</string>
     <string name="enlarge_image_key">enlarge_image_key</string>
     <string name="enlarge_image_summary">If enabled,Image will be enlarged(only use when ocr doesn\'t read option correctly otherwise it will not do anything but reduce performance)</string>
     <string name="enlarge_image_title">Enlarge image</string>

@@ -32,7 +32,6 @@ import android.Manifest;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
@@ -47,7 +46,6 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 
@@ -355,12 +353,5 @@ public class MainActivity extends AppCompatActivity {
                         sweetAlertDialog.dismissWithAnimation();
                     }
                 }).show();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        // An empty result means that the question was interrupted, for example by a rotation.
-        if (requestCode == REQUEST_CODE_STORAGE_PERMISSION && grantResults.length > 0
-                && grantResults[0] != PackageManager.PERMISSION_GRANTED) finish();
     }
 }
