@@ -58,7 +58,11 @@
             </intent-filter>
         </activity>
 
-        <activity android:name="ai.loko.hk.ui.activities.ForegroundActivity" />
+        <!-- In a task of its own, otherwise GET ANSWER brings an open main window in front of the quiz. -->
+        <activity
+            android:name="ai.loko.hk.ui.activities.ForegroundActivity"
+            android:excludeFromRecents="true"
+            android:taskAffinity="" />
 
         <service
             android:name="ai.loko.hk.ui.services.Floating"
