@@ -32,13 +32,16 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
+import java.util.Arrays;
+import java.util.List;
+
 import ui.R;
 
 /** The settings of the user, see {@link #load}. */
 public class Data {
     public static final String USER_AGENT = System.getProperty("http.agent");
 
-    // Google only sends a script to an app, Startpage blocks it.
+    // Google only sends a script to an app. Startpage, Yandex and Ecosia block it.
     // shortcut: DuckDuckGo refuses many questions in a short time, and Bing often finds only the first word.
     // If too many questions stay without an answer, use a search API with a key.
     public static final String DEFAULT_SEARCH_URL = "https://html.duckduckgo.com/html/?q=";
@@ -56,9 +59,14 @@ public class Data {
     /** Reads the settings. Called at app start and when the user comes back from the settings. */
     public static void load(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
+        String engineKey = context.getString(R.string.search_engine_key);
+        List<String> engines = Arrays.asList(context.getResources().getStringArray(R.array.list_preference_url_list));
+        if (!engines.contains(prefs.getString(engineKey, DEFAULT_SEARCH_URL))) {
+            prefs.edit().remove(engineKey).apply(); // an older version offered engines that refuse every search
+        }
         boolean customEngine = prefs.getBoolean(context.getString(R.string.custom_search_engine), false);
         BASE_SEARCH_URL = prefs.getString(
-                context.getString(customEngine ? R.string.custom_search_engine_url : R.string.search_engine_key), DEFAULT_SEARCH_URL);
+                customEngine ? context.getString(R.string.custom_search_engine_url) : engineKey, DEFAULT_SEARCH_URL);
         GRAYSCALE_IAMGE_FOR_OCR = prefs.getBoolean(context.getString(R.string.grayscale_image_ocr), false);
         ENLARGE_IMAGE_FOR_OCR = prefs.getBoolean(context.getString(R.string.enlarge_image_key), false);
         IMAGE_LOGS_STORAGE = prefs.getBoolean(context.getString(R.string.save_image_and_file_to_storage_key), false);

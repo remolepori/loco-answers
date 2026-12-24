@@ -65,9 +65,18 @@ public class DataTest {
 
     @Test
     public void searchEngineIsKnownFromTheStart() {
-        prefs.edit().putString(app.getString(R.string.search_engine_key), "https://example.com/?q=").commit();
+        prefs.edit().putString(app.getString(R.string.search_engine_key), "https://www.bing.com/search?q=").commit();
         app.onCreate();
-        assertEquals("https://example.com/?q=", Data.BASE_SEARCH_URL);
+        assertEquals("https://www.bing.com/search?q=", Data.BASE_SEARCH_URL);
+    }
+
+    @Test
+    public void searchEngineThatIsNoLongerOfferedIsReplaced() {
+        String key = app.getString(R.string.search_engine_key);
+        prefs.edit().putString(key, "https://www.ecosia.org/search?q=").commit();
+        Data.load(app);
+        assertEquals(Data.DEFAULT_SEARCH_URL, Data.BASE_SEARCH_URL);
+        assertFalse(prefs.contains(key)); // the settings show the default again
     }
 
     @Test
