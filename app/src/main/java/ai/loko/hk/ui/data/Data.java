@@ -38,8 +38,9 @@ import ui.R;
 public class Data {
     public static final String USER_AGENT = System.getProperty("http.agent");
 
-    // Both answer a plain request with real results. Google only sends a script, Startpage blocks the app.
-    // shortcut: every search engine can start to block apps. If that happens, use a search API with a key.
+    // Google only sends a script to an app, Startpage blocks it.
+    // shortcut: DuckDuckGo refuses many questions in a short time, and Bing often finds only the first word.
+    // If too many questions stay without an answer, use a search API with a key.
     public static final String DEFAULT_SEARCH_URL = "https://html.duckduckgo.com/html/?q=";
     public static final String FALLBACK_SEARCH_ENGINE = "https://www.bing.com/search?q=";
 
