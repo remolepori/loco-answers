@@ -33,14 +33,11 @@ import android.content.Intent;
 
 import com.balsikandar.crashreporter.ui.CrashReporterActivity;
 import com.balsikandar.crashreporter.utils.CrashReporterExceptionHandler;
-import com.balsikandar.crashreporter.utils.CrashReporterNotInitializedException;
 import com.balsikandar.crashreporter.utils.CrashUtil;
 
 public class CrashReporter {
 
     private static Context applicationContext;
-
-    private static boolean isNotificationEnabled = true;
 
     private CrashReporter() {
         // This class in not publicly instantiable
@@ -58,18 +55,7 @@ public class CrashReporter {
     }
 
     public static Context getContext() {
-        if (applicationContext == null) {
-            try {
-                throw new CrashReporterNotInitializedException("Initialize CrashReporter : call CrashReporter.initialize(context)");
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
         return applicationContext;
-    }
-
-    public static boolean isNotificationEnabled() {
-        return isNotificationEnabled;
     }
 
     //LOG Exception APIs
@@ -79,10 +65,6 @@ public class CrashReporter {
 
     public static Intent getLaunchIntent() {
         return new Intent(applicationContext, CrashReporterActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-    }
-
-    public static void disableNotification() {
-        isNotificationEnabled = false;
     }
 
 }

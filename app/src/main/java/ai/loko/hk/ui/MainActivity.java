@@ -52,16 +52,12 @@ import androidx.core.app.ActivityCompat;
 import com.github.javiersantos.appupdater.AppUpdater;
 import com.github.javiersantos.appupdater.enums.UpdateFrom;
 
-import java.io.File;
-import java.io.IOException;
-
 import ai.loko.hk.ui.activities.ProfileActivity;
 import ai.loko.hk.ui.activities.SettingsActivity;
 import ai.loko.hk.ui.constants.Constant;
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.services.Floating;
 import ai.loko.hk.ui.services.OCRFloating;
-import ai.loko.hk.ui.utils.Logger;
 import cn.pedant.SweetAlert.SweetAlertDialog;
 import ui.BuildConfig;
 import ui.R;
@@ -132,10 +128,7 @@ public class MainActivity extends AppCompatActivity {
         ActivityCompat.requestPermissions(this,
                 new String[]{
                         Manifest.permission.READ_EXTERNAL_STORAGE,
-                        Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                        Manifest.permission.SYSTEM_ALERT_WINDOW,
-                        Manifest.permission.INTERNET,
-                        Manifest.permission.GET_TASKS
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
                 },
                 REQUEST_CODE_STORAGE_PERMISSION);
     }
@@ -253,7 +246,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void giveOverlayPermission() {
-        //&& !SearchSettings.canDrawOverlays(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
             startActivityForResult(intent, Constant.CODE_DRAW_OVER_OTHER_APP_PERMISSION);

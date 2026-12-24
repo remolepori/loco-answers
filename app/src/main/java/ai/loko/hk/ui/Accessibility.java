@@ -97,10 +97,6 @@ public class Accessibility extends AccessibilityService {
     public void onInterrupt() {
     }
 
-    @Override
-    protected void onServiceConnected() {
-    }
-
     private class Update extends AsyncTask<Question, Void, Integer> {
 
         private final String question;

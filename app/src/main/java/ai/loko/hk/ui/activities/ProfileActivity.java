@@ -128,22 +128,13 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
         mRecyclerView.setLayoutManager(mLayoutManager);
         mRecyclerView.setItemAnimator(new DefaultItemAnimator());
         mRecyclerView.addItemDecoration(new DividerItemDecoration(this, LinearLayoutManager.VERTICAL));
-        mRecyclerView.addOnItemTouchListener(new ListItemTouchListener(getApplicationContext(), mRecyclerView, new ListItemTouchListener.ClickListener() {
-            @Override
-            public void onClick(View view, int position) {
-                ProfileEntity profile = profiles.get(position);
-                Points.X1 = profile.getX1();
-                Points.X2 = profile.getX2();
-                Points.Y1 = profile.getY1();
-                Points.Y2 = profile.getY2();
-                startOCR();
-            }
-
-            @Override
-            public void onLongClick(View view, int position) {
-                // long click is not supported yet
-                // Toast.makeText(ProfileActivity.this, position + "long clicked", Toast.LENGTH_SHORT).show();
-            }
+        mRecyclerView.addOnItemTouchListener(new ListItemTouchListener(getApplicationContext(), mRecyclerView, (view, position) -> {
+            ProfileEntity profile = profiles.get(position);
+            Points.X1 = profile.getX1();
+            Points.X2 = profile.getX2();
+            Points.Y1 = profile.getY1();
+            Points.Y2 = profile.getY2();
+            startOCR();
         }));
 
         ItemTouchHelper.SimpleCallback itemSimpleCallback = new ListItemSwipeListener(0, ItemTouchHelper.LEFT, this);

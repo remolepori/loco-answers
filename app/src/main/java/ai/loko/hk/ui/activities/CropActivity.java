@@ -104,7 +104,6 @@ public class CropActivity extends AppCompatActivity {
                 case IMAGE_PIC_INTENT_CODE: {
                     Uri imageUri = getPickImageResultUri(data);
                     mCropImageView.setImageUriAsync(imageUri);
-                    //Toast.makeText(this, "Please select valid screenshot", Toast.LENGTH_SHORT).show();
                 }
             }
         }

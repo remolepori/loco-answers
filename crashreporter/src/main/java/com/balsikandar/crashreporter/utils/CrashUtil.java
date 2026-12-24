@@ -110,41 +110,38 @@ public class CrashUtil {
     }
 
     private static void showNotification(String localisedMsg, boolean isCrash) {
+        Context context = CrashReporter.getContext();
 
-        if (CrashReporter.isNotificationEnabled()) {
-            Context context = CrashReporter.getContext();
-
-            NotificationManager notificationManager = (NotificationManager) context.
-                    getSystemService(NOTIFICATION_SERVICE);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                // Without a sound, because handled exceptions are reported too.
-                notificationManager.createNotificationChannel(new NotificationChannel(Constants.CHANNEL_ID,
-                        context.getString(R.string.crash_reporter), NotificationManager.IMPORTANCE_LOW));
-            }
-
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, Constants.CHANNEL_ID);
-            builder.setSmallIcon(R.drawable.ic_warning_black_24dp);
-
-            Intent intent = CrashReporter.getLaunchIntent();
-            intent.putExtra(Constants.LANDING, isCrash);
-            intent.setAction(Long.toString(System.currentTimeMillis()));
-
-            PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 0);
-            builder.setContentIntent(pendingIntent);
-
-            builder.setContentTitle(context.getString(R.string.view_crash_report));
-
-            if (TextUtils.isEmpty(localisedMsg)) {
-                builder.setContentText(context.getString(R.string.check_your_message_here));
-            } else {
-                builder.setContentText(localisedMsg);
-            }
-
-            builder.setAutoCancel(true);
-            builder.setColor(ContextCompat.getColor(context, R.color.colorAccent_CrashReporter));
-
-            notificationManager.notify(Constants.NOTIFICATION_ID, builder.build());
+        NotificationManager notificationManager = (NotificationManager) context.
+                getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Without a sound, because handled exceptions are reported too.
+            notificationManager.createNotificationChannel(new NotificationChannel(Constants.CHANNEL_ID,
+                    context.getString(R.string.crash_reporter), NotificationManager.IMPORTANCE_LOW));
         }
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, Constants.CHANNEL_ID);
+        builder.setSmallIcon(R.drawable.ic_warning_black_24dp);
+
+        Intent intent = CrashReporter.getLaunchIntent();
+        intent.putExtra(Constants.LANDING, isCrash);
+        intent.setAction(Long.toString(System.currentTimeMillis()));
+
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 0);
+        builder.setContentIntent(pendingIntent);
+
+        builder.setContentTitle(context.getString(R.string.view_crash_report));
+
+        if (TextUtils.isEmpty(localisedMsg)) {
+            builder.setContentText(context.getString(R.string.check_your_message_here));
+        } else {
+            builder.setContentText(localisedMsg);
+        }
+
+        builder.setAutoCancel(true);
+        builder.setColor(ContextCompat.getColor(context, R.color.colorAccent_CrashReporter));
+
+        notificationManager.notify(Constants.NOTIFICATION_ID, builder.build());
     }
 
     private static String getStackTrace(Throwable e) {
