@@ -33,7 +33,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** A question and its possible answers, in lower case so they can be compared with web text. */
+/** A question and its possible answers, normalized so they can be compared with web text. */
 public class Question {
 
     /** The text recognition reads the frame of a button as marks like these. */
@@ -43,11 +43,17 @@ public class Question {
     private final List<String> options;
 
     public Question(String text, List<String> options) {
-        String lower = text.trim().toLowerCase(Locale.ROOT);
-        this.text = lower.endsWith("?") ? lower.substring(0, lower.length() - 1).trim() : lower;
-        List<String> lowerOptions = new ArrayList<>();
-        for (String option : options) lowerOptions.add(option.trim().toLowerCase(Locale.ROOT));
-        this.options = Collections.unmodifiableList(lowerOptions);
+        String normal = normalize(text);
+        this.text = normal.endsWith("?") ? normal.substring(0, normal.length() - 1).trim() : normal;
+        List<String> normalOptions = new ArrayList<>();
+        for (String option : options) normalOptions.add(normalize(option));
+        this.options = Collections.unmodifiableList(normalOptions);
+    }
+
+    /** Lower case and straight quotes: one page writes "Schindler's", the next one a curly apostrophe. */
+    public static String normalize(String text) {
+        return text.trim().toLowerCase(Locale.ROOT)
+                .replaceAll("[\u2018\u2019]", "'").replaceAll("[\u201c\u201d]", "\"");
     }
 
     /**

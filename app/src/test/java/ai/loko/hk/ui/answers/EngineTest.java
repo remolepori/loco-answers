@@ -135,6 +135,23 @@ public class EngineTest {
     }
 
     @Test
+    public void optionThatIsInEveryTextGivesNoAnswer() {
+        Engine engine = engine("a a a vitamin c, a vitamin b12 b12", "", "retinol is which vitamin?", "A", "C", "B12");
+        assertEquals(Engine.NO_ANSWER, engine.search());
+        assertArrayEquals(new String[]{"a =(0)", "c(1) =(1)", "b12(2) =(2)"}, engine.getLabels());
+    }
+
+    /** Pages write curly quotes, the text recognition reads both. */
+    @Test
+    public void curlyQuotesEqualStraightOnes() {
+        String straight = "Schindler's List", curly = "Schindler\u2019s List";
+        assertEquals(0, engine(curly, "", "best film?", straight, "Alien", "Jaws").search());
+        assertEquals(0, engine(straight, "", "best film?", curly, "Alien", "Jaws").search());
+        assertEquals("who sang \"it's\" and 'no'", new Question("Who sang \u201cIt\u2019s\u201d and \u2018No\u2019?",
+                Collections.emptyList()).getText());
+    }
+
+    @Test
     public void enginesDoNotShareState() {
         Engine first = engine(null, "lion lion tiger", "which is not a cat?", "Lion", "Tiger", "Bear");
         Engine second = engine("lion lion tiger", "bear", "which cat?", "Lion", "Tiger", "Bear");
@@ -153,7 +170,7 @@ public class EngineTest {
     public void menuOfCountriesIsNotAResult() throws IOException {
         String url = serveOnce("200 OK", "<select><option>Peru</option></select> Bogota is in Colombia");
         Engine engine = new Engine(new Question("q", Arrays.asList("peru", "colombia", "cuba")));
-        assertEquals("bogota is in colombia", engine.fetch(url, "q"));
+        assertEquals("Bogota is in Colombia", engine.fetch(url, "q"));
     }
 
     /** A web server that answers one request. */

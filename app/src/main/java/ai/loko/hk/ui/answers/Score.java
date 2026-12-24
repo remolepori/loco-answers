@@ -44,6 +44,8 @@ class Score {
     final int[] values;
     /** One line per option for the user, e.g. "new(3) york(2) =(2)". */
     final String[] labels;
+    /** An option like "A" is a word of every English text, so its hits say nothing. */
+    private boolean uncountable;
 
     Score(String text, List<String> options) {
         int n = options.size();
@@ -67,6 +69,7 @@ class Score {
             labels[i] = label.toString();
             values[i] = count(options.get(i), text);
             wordHits[i] /= Math.max(words, 1);
+            uncountable |= words == 0;
         }
 
         boolean onlyWords = allEqual(values); // whole options do not tell them apart
@@ -80,7 +83,7 @@ class Score {
     /**
      * @param negative true if the question asks for the option that does not fit
      * @return index of the option with the most (negative: fewest) hits, or
-     * {@link Engine#NO_ANSWER} if there is more than one
+     * {@link Engine#NO_ANSWER} if there is more than one or an option cannot be counted
      */
     int best(boolean negative) {
         int best = 0;
@@ -94,7 +97,7 @@ class Score {
                 tie = true;
             }
         }
-        return tie ? Engine.NO_ANSWER : best;
+        return tie || uncountable ? Engine.NO_ANSWER : best;
     }
 
     /** @return true if the text tells the options apart */

@@ -37,7 +37,6 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.model.Question;
@@ -68,7 +67,8 @@ public class Engine {
 
         for (String searchUrl : new String[]{Data.BASE_SEARCH_URL, Data.FALLBACK_SEARCH_ENGINE}) {
             try {
-                Score score = new Score(fetch(searchUrl, query.toString().trim()), question.getOptions());
+                String page = Question.normalize(fetch(searchUrl, query.toString().trim()));
+                Score score = new Score(page, question.getOptions());
                 labels = score.labels;
                 // Not after a tie: the numbers help the user more than the weaker second engine.
                 if (score.isUseful()) return score.best(negative);
@@ -92,6 +92,6 @@ public class Engine {
         if (response.statusCode() != 200) throw new IOException(response.statusCode() + " from " + searchUrl);
         Document page = response.parse();
         page.select("select").remove(); // a menu with all countries would count as hits
-        return page.body().text().toLowerCase(Locale.ROOT);
+        return page.body().text();
     }
 }
