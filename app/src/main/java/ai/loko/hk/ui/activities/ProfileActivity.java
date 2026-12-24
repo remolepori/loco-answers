@@ -54,6 +54,8 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 import ai.loko.hk.ui.adapters.ProfileAdapter;
 import ai.loko.hk.ui.constants.Constant;
@@ -70,6 +72,8 @@ import ui.R;
 public class ProfileActivity extends AppCompatActivity implements ListItemSwipeListener.RecyclerItemTouchHelperListener {
 
     static final int CODE_FOR_CROP = 272;
+    /** For all access to the database, so that nothing overtakes. The check for updates can block the queue of AsyncTask. */
+    static final Executor DATABASE_QUEUE = Executors.newSingleThreadExecutor();
     private static final int storageReadPermission = 412;
     final List<ProfileEntity> profiles = new ArrayList<>();
 
@@ -220,12 +224,13 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
             final ProfileEntity deletedProfile = profiles.get(deletedIndex);
 
             mProfileAdapter.removeProfile(deletedIndex);
-            AsyncTask.execute(() -> db.profileDAO().delete(deletedProfile));
+            DATABASE_QUEUE.execute(() -> db.profileDAO().delete(deletedProfile));
 
             Snackbar snackbar = Snackbar.make(coordinatorLayout, deletedProfile.getName() + " removed from list", Snackbar.LENGTH_LONG);
             snackbar.setAction("UNDO", new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
+                    if (profiles.contains(deletedProfile)) return; // a double tap
                     mProfileAdapter.restoreProfile(deletedProfile, deletedIndex);
                     insertDataToDB(deletedProfile);
                 }
@@ -234,8 +239,6 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
 
         }
     }
-
-    // All access to the database goes through the serial queue of AsyncTask, so that nothing overtakes.
 
     private void setUpDataFromDB() {
         new AsyncTask<Void, Void, List<ProfileEntity>>() {
@@ -249,10 +252,10 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
                 profiles.addAll(savedProfiles);
                 mProfileAdapter.notifyDataSetChanged();
             }
-        }.execute();
+        }.executeOnExecutor(DATABASE_QUEUE);
     }
 
     private void insertDataToDB(final ProfileEntity profile) {
-        AsyncTask.execute(() -> profile.setUid((int) db.profileDAO().insert(profile)));
+        DATABASE_QUEUE.execute(() -> profile.setUid((int) db.profileDAO().insert(profile)));
     }
 }

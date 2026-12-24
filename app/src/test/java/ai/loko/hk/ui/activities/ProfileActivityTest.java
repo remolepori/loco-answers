@@ -29,9 +29,11 @@
 package ai.loko.hk.ui.activities;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Looper;
+import android.view.View;
 
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
@@ -45,7 +47,9 @@ import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
 
 import ai.loko.hk.ui.constants.Constant;
 import ai.loko.hk.ui.db.AppDatabase;
@@ -60,10 +64,27 @@ import static org.robolectric.Shadows.shadowOf;
 @RunWith(RobolectricTestRunner.class)
 public class ProfileActivityTest {
 
-    private ProfileActivity activity = open();
+    /** Remembers in which order services are started and stopped. */
+    public static class RecordingActivity extends ProfileActivity {
+        final List<String> calls = new ArrayList<>();
 
-    private static ProfileActivity open() {
-        return Robolectric.buildActivity(ProfileActivity.class,
+        @Override
+        public ComponentName startService(Intent service) {
+            calls.add("start " + service.getIntExtra(OCRFloating.EXTRA_OPTION_COUNT, 0));
+            return super.startService(service);
+        }
+
+        @Override
+        public boolean stopService(Intent service) {
+            calls.add("stop");
+            return super.stopService(service);
+        }
+    }
+
+    private RecordingActivity activity = open();
+
+    private static RecordingActivity open() {
+        return Robolectric.buildActivity(RecordingActivity.class,
                 new Intent().putExtra(OCRFloating.EXTRA_OPTION_COUNT, 4)).setup().get();
     }
 
@@ -78,8 +99,26 @@ public class ProfileActivityTest {
     public void replacesTheRunningOverlay() {
         activity.onActivityResult(Constant.CODE_FOR_SCREEN_CAPTURE, Activity.RESULT_OK, new Intent());
 
+        assertEquals(asList("stop", "start 4"), activity.calls);
         assertEquals(OCRFloating.class.getName(), shadowOf(activity).getNextStoppedService().getComponent().getClassName());
-        assertEquals(4, shadowOf(activity).getNextStartedService().getIntExtra(OCRFloating.EXTRA_OPTION_COUNT, 0));
+        assertEquals(OCRFloating.class.getName(), shadowOf(activity).getNextStartedService().getComponent().getClassName());
+    }
+
+    @Test
+    public void savesWhileTheCheckForUpdatesHangs() throws Exception {
+        CountDownLatch check = new CountDownLatch(1);
+        AsyncTask.execute(() -> {
+            try {
+                check.await();
+            } catch (InterruptedException ignored) {
+            }
+        });
+        try {
+            add("first");
+            assertEquals(asList("first"), saved());
+        } finally {
+            check.countDown();
+        }
     }
 
     @Test
@@ -92,7 +131,10 @@ public class ProfileActivityTest {
         swipe(1);
         assertEquals(asList("first", "third"), saved());
 
-        activity.findViewById(com.google.android.material.R.id.snackbar_action).performClick(); // undo
+        View undo = activity.findViewById(com.google.android.material.R.id.snackbar_action);
+        undo.performClick();
+        undo.performClick(); // a double tap
+        assertEquals(3, activity.profiles.size());
         assertEquals(asList("first", "second", "third"), saved());
 
         // Now with profiles that come from the database.
@@ -118,9 +160,9 @@ public class ProfileActivityTest {
     /** Waits for all changes and returns the names in the database. */
     private List<String> saved() throws Exception {
         FutureTask<List<ProfileEntity>> query = new FutureTask<>(() -> AppDatabase.getDatabase(activity).profileDAO().getAll());
-        AsyncTask.execute(query);
+        ProfileActivity.DATABASE_QUEUE.execute(query);
         List<String> names = new ArrayList<>();
-        for (ProfileEntity profile : query.get()) names.add(profile.getName());
+        for (ProfileEntity profile : query.get(10, TimeUnit.SECONDS)) names.add(profile.getName());
         shadowOf(Looper.getMainLooper()).idle();
         return names;
     }

@@ -33,17 +33,28 @@ import android.content.Intent;
 import android.view.View;
 import android.view.WindowManager;
 
+import com.googlecode.tesseract.android.TessBaseAPI;
+
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ServiceController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowWindowManagerImpl;
+import org.robolectric.util.ReflectionHelpers;
 
+import ai.loko.hk.ui.data.Data;
+import ai.loko.hk.ui.ocr.ImageTextReader;
+import ai.loko.hk.ui.ocr.TesseractImageTextReader;
+import ai.loko.hk.ui.ocr.TextReader;
 import ui.R;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 
 @RunWith(RobolectricTestRunner.class)
 public class OCRFloatingTest {
@@ -61,6 +72,47 @@ public class OCRFloatingTest {
 
             service.destroy();
             assertEquals(0, OCRFloating.runningOptionCount);
+        }
+    }
+
+    @Test
+    @Config(shadows = FakeTesseract.class)
+    public void followsTheSettingsWhileItRuns() {
+        OCRFloating service = Robolectric.buildService(OCRFloating.class, new Intent()).create().get();
+        TextReader vision = ReflectionHelpers.getField(service, "textReader");
+        assertEquals(ImageTextReader.class, vision.getClass());
+
+        Data.IS_TESSERACT_OCR_USE = true;
+        try {
+            service.getAnswer.performClick();
+            TextReader tesseract = ReflectionHelpers.getField(service, "textReader");
+            assertEquals(TesseractImageTextReader.class, tesseract.getClass());
+
+            service.getAnswer.performClick();
+            assertSame(tesseract, ReflectionHelpers.getField(service, "textReader"));
+        } finally {
+            Data.IS_TESSERACT_OCR_USE = false;
+        }
+    }
+
+    /** The real one needs its native code. */
+    @Implements(TessBaseAPI.class)
+    public static class FakeTesseract {
+        @Implementation
+        protected static void __staticInitializer__() {
+        }
+
+        @Implementation
+        protected void __constructor__() {
+        }
+
+        @Implementation
+        protected boolean init(String path, String language) {
+            return true;
+        }
+
+        @Implementation
+        protected void setPageSegMode(int mode) {
         }
     }
 }

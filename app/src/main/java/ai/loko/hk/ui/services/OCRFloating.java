@@ -89,6 +89,8 @@ public class OCRFloating extends Service {
     private TextView[] options;
     private WindowManager.LayoutParams params;
     private TextReader textReader;
+    /** The settings that {@link #textReader} was made for. */
+    private String textReaderSettings;
     private int optionCount = 3;
 
     @Override
@@ -160,9 +162,7 @@ public class OCRFloating extends Service {
                 mFloatingView.findViewById(R.id.optionC),
                 mFloatingView.findViewById(R.id.optionD)};
 
-        textReader = Data.IS_TESSERACT_OCR_USE
-                ? new TesseractImageTextReader(Data.TESSERACT_DATA, Data.TESSERACT_LANGUAGE)
-                : new ImageTextReader(getApplicationContext());
+        openTextReader();
 
         final Screenshotter screenshotter = new Screenshotter(getApplicationContext(), bitmap -> {
             if (bitmap == null) {
@@ -177,10 +177,22 @@ public class OCRFloating extends Service {
 
         getAnswer.setOnClickListener(v -> {
             getAnswer.setProgress(10);
+            openTextReader();
             screenshotter.takeScreenshot();
         });
 
         area = new Rect((int) Points.X1, (int) Points.Y1, (int) Points.X2, (int) Points.Y2);
+    }
+
+    /** Follows the settings, because the user can change them while the overlay runs. */
+    private void openTextReader() {
+        String settings = Data.IS_TESSERACT_OCR_USE ? Data.TESSERACT_DATA + Data.TESSERACT_LANGUAGE : "";
+        if (settings.equals(textReaderSettings)) return;
+        if (textReader != null) textReader.close(); // not in use, the button is off during a search
+        textReader = Data.IS_TESSERACT_OCR_USE
+                ? new TesseractImageTextReader(Data.TESSERACT_DATA, Data.TESSERACT_LANGUAGE)
+                : new ImageTextReader(getApplicationContext());
+        textReaderSettings = settings;
     }
 
     @Override
@@ -262,6 +274,7 @@ public class OCRFloating extends Service {
 
             if (!textReader.isReady()) {
                 errorMessage = R.string.ocr_not_ready;
+                textReaderSettings = null; // open it again for the next question, the data may be there then
                 return Engine.NO_ANSWER;
             }
             lines = textReader.read(image);

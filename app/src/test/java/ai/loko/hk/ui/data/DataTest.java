@@ -52,6 +52,8 @@ public class DataTest {
 
     @Test
     public void screenshotsAreNotSavedByDefault() {
+        Data.load(app); // the user never opened the settings
+        assertFalse(Data.IMAGE_LOGS_STORAGE);
         PreferenceManager.setDefaultValues(app, R.xml.pref_main, true);
         Data.load(app);
         assertFalse(Data.IMAGE_LOGS_STORAGE);
