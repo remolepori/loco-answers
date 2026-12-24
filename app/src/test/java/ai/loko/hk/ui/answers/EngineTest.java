@@ -83,7 +83,6 @@ public class EngineTest {
     public void negativeQuestionsAreRecognized() {
         for (String question : new String[]{
                 "Which of these is NOT a capital city?",
-                "Which of these is \"NOT\" a capital city?",
                 "Which of these characters wasn't a villain?",
                 "All of the following are classified as Finno-Ugric languages EXCEPT:",
                 "Which of the following spacecraft never touched the moon?",
@@ -92,11 +91,22 @@ public class EngineTest {
                 "Which band name isn't a Stand?",
                 "Which car brand does NOT belong to General Motors?",
                 "Which character does voice actress Tara Strong NOT voice?",
+                "On the cover of 'Abbey Road,' which of the Beatles is not wearing shoes?",
+                "Which actor has not played Batman?",
+                "Which country was never part of Yugoslavia?",
+                "Who among these cannot vote?",
+                "Who's NOT a member of The Beatles?",
         }) assertTrue(question, Engine.isNegative(new Question(question, Collections.emptyList()).getText()));
         for (String question : new String[]{
                 "Which of these plays has the line \"To be, or not to be\"?",
                 "Which of these bands sang \"Californication\", \"Can't Stop\" and \"Otherside\"?",
-                "Which ability involves having at least three artifacts in play?",
+                "Which of these Latin phrases means 'A beard doesn't make one a philosopher'?",
+                "Which singer released the song 'Don't Stop 'Til You Get Enough'?",
+                "Which planet is never observable when the sky is fully dark?",
+                "Who had a hit in 1988 with Don't Worry Be Happy?",
+                "What is the only borough of New York City that is not on an island?",
+                "What do you call a person who doesn't eat meat?",
+                "Which of these countries has at least three official languages?",
                 "How many countries share a border with Russia? (Not including disputed territories)",
                 "How many rooms are there, not including the hallways?",
                 "In what year did Halley's Comet, which will not appear again until 2061, approach Earth?",

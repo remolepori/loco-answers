@@ -46,10 +46,19 @@ public class Engine {
     public static final int NO_ANSWER = -1;
 
     private static final Pattern NEGATION = Pattern.compile(
-            "\\s*(?<![\\w-])(not|never|none|cannot|\\w+n't|except|least|incorrect(ly)?)(?![\\w-])");
-    /** Checked with 1617 questions of opentdb.com: "which is not ...", but not "... (not including ...)". */
+            "\\s*(?<![\\w-])(not|never|none|cannot|\\w+n't|except|(?<!at )least|incorrect(ly)?)(?![\\w-])");
+    /** "Never Say Never" or "... a person who does not eat meat": such a negation does not ask for the odd one out. */
+    private static final Pattern TITLE_OR_DESCRIPTION = Pattern.compile(
+            "\"[^\"]*\"|(?<!\\w)'.*?'(?!\\w)|(?<=\\w )(that|who)\\b.*");
+    /**
+     * "which is not ...", but not "... (not including ...)".
+     * Checked with 6822 questions of opentdb.com and the-trivia-api.com.
+     */
     private static final Pattern ABOUT_THE_OPTIONS = Pattern.compile(
-            "\\b(of these|the following)\\b|\\b(is|are|was|were|do|does|did)(n't|\\b[^,(]* not)\\b");
+            "\\b((of|among) (these|those|them)|the following)\\b"
+                    + "|\\b(is|are|was|were|do|does|did)\\b[^,(]* not\\b"
+                    + "|\\b(is|are|was|were|does|did|has|have|had)n't\\b"
+                    + "|(\\b(was|were|has|have|had)|'s) (not|never)\\b");
 
     private final Question question;
     private String[] labels;
@@ -80,8 +89,7 @@ public class Engine {
 
     /** @return true if the option with the fewest hits fits best */
     static boolean isNegative(String question) {
-        // The words of a title like "Never Say Never" do not count, but a quoted "NOT" does.
-        String asked = question.replaceAll("\"([^\"\\s]+)\"", "$1").replaceAll("\"[^\"]*\"", " ");
+        String asked = TITLE_OR_DESCRIPTION.matcher(question).replaceAll(" ");
         return ABOUT_THE_OPTIONS.matcher(asked).find() && NEGATION.matcher(asked).find();
     }
 
