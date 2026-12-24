@@ -98,7 +98,7 @@
     <PreferenceCategory android:title="Logs/Debug Settings"/>
 
     <SwitchPreference
-        android:defaultValue="true"
+        android:defaultValue="false"
         android:key="@string/save_image_and_file_to_storage_key"
         android:summary="@string/image_storage_details"
         android:title="@string/image_storage_titile" />

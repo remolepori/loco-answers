@@ -38,15 +38,18 @@ import android.graphics.Rect;
 import android.text.TextUtils;
 import android.widget.TextView;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.io.Writer;
+import java.util.Arrays;
 import java.util.List;
 
-import ai.loko.hk.ui.constants.Constant;
-
 public class Utils {
+
+    static final int MAX_LOG_FILES = 50;
 
     /** Shows one label per option and marks the answer red. Without an answer (-1) nothing is marked. */
     public static void showAnswer(TextView[] views, String[] labels, int answer) {
@@ -85,31 +88,20 @@ public class Utils {
         return bmpGrayscale;
     }
 
-    public static void  writeToStorage(Bitmap bmp) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        File picFile = new File(Constant.PATH, "SCR_" + Long.toString(System.currentTimeMillis()) + ".jpg");
-        bmp.compress(Bitmap.CompressFormat.JPEG, 60, bytes);
-        try {
-            picFile.createNewFile();
-            FileOutputStream outputStream = new FileOutputStream(picFile);
-            outputStream.write(bytes.toByteArray());
-            outputStream.close();
-        } catch (IOException e) {
-            Logger.logException(e);
-        }
-    }
-
-    public static void writeToStorage(List<String> lines) {
-        File picFile = new File(Constant.PATH, "QaOption_" + Long.toString(System.currentTimeMillis()) + ".txt");
-        String value = TextUtils.join("\n", lines);
-        try {
-            picFile.createNewFile();
-            FileOutputStream outputStream = new FileOutputStream(picFile);
-            outputStream.write(value.getBytes());
-            outputStream.close();
+    /** Saves what the text recognition has seen, to find errors. Only the newest files are kept. */
+    public static void writeLog(File dir, Bitmap image, List<String> lines) {
+        String name = Long.toString(System.currentTimeMillis());
+        try (OutputStream picture = new FileOutputStream(new File(dir, name + ".jpg"));
+             Writer text = new FileWriter(new File(dir, name + ".txt"))) {
+            image.compress(Bitmap.CompressFormat.JPEG, 60, picture);
+            text.write(TextUtils.join("\n", lines));
         } catch (IOException e) {
             Logger.logException(e);
         }
 
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        Arrays.sort(files); // the names start with the time
+        for (int i = 0; i < files.length - MAX_LOG_FILES; i++) files[i].delete();
     }
 }

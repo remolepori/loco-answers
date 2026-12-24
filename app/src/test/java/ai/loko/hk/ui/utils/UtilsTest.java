@@ -32,14 +32,24 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.Arrays;
 
 import static org.junit.Assert.assertEquals;
 
 @RunWith(RobolectricTestRunner.class)
 public class UtilsTest {
+
+    @Rule
+    public final TemporaryFolder logs = new TemporaryFolder();
 
     private final Bitmap screen = Bitmap.createBitmap(1080, 1920, Bitmap.Config.ARGB_8888);
 
@@ -65,5 +75,18 @@ public class UtilsTest {
     @Test
     public void enlargeKeepsTheProportions() {
         assertSize(1620, 900, Utils.enlarge(Bitmap.createBitmap(1080, 600, Bitmap.Config.ARGB_8888)));
+    }
+
+    @Test
+    public void onlyTheNewestLogsAreKept() throws IOException {
+        for (int i = 0; i < 60; i++) logs.newFile("1000" + (10 + i) + ".txt");
+        Utils.writeLog(logs.getRoot(), screen, Arrays.asList("question", "a", "b"));
+
+        String[] files = logs.getRoot().list();
+        Arrays.sort(files);
+        assertEquals(Utils.MAX_LOG_FILES, files.length);
+        assertEquals("100022.txt", files[0]);
+        File newest = new File(logs.getRoot(), files[files.length - 1]);
+        assertEquals(Arrays.asList("question", "a", "b"), Files.readAllLines(newest.toPath()));
     }
 }

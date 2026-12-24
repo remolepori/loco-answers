@@ -45,7 +45,7 @@ public class Data {
     public static String BASE_SEARCH_URL = DEFAULT_SEARCH_URL;
     public static boolean GRAYSCALE_IAMGE_FOR_OCR = false;
     public static boolean ENLARGE_IMAGE_FOR_OCR = false;
-    public static boolean IMAGE_LOGS_STORAGE = true;
+    public static boolean IMAGE_LOGS_STORAGE = false;
     public static boolean IS_TESSERACT_OCR_USE = false;
     public static String TESSERACT_LANGUAGE = "eng";
     public static boolean FAST_MODE_FOR_OCR = false;
@@ -59,7 +59,7 @@ public class Data {
                 context.getString(customEngine ? R.string.custom_search_engine_url : R.string.search_engine_key), DEFAULT_SEARCH_URL);
         GRAYSCALE_IAMGE_FOR_OCR = prefs.getBoolean(context.getString(R.string.grayscale_image_ocr), false);
         ENLARGE_IMAGE_FOR_OCR = prefs.getBoolean(context.getString(R.string.enlarge_image_key), false);
-        IMAGE_LOGS_STORAGE = prefs.getBoolean(context.getString(R.string.save_image_and_file_to_storage_key), true);
+        IMAGE_LOGS_STORAGE = prefs.getBoolean(context.getString(R.string.save_image_and_file_to_storage_key), false);
         IS_TESSERACT_OCR_USE = prefs.getBoolean(context.getString(R.string.tesseract_key), false);
         FAST_MODE_FOR_OCR = prefs.getBoolean(context.getString(R.string.fast_mode_key), false);
         TESSERACT_LANGUAGE = prefs.getString(context.getString(R.string.language_for_tesseract), "eng");

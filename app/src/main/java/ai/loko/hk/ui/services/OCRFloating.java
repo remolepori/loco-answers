@@ -53,6 +53,7 @@ import androidx.core.app.NotificationManagerCompat;
 
 import com.dd.processbutton.iml.ActionProcessButton;
 
+import java.io.File;
 import java.util.Collections;
 import java.util.List;
 
@@ -256,12 +257,8 @@ public class OCRFloating extends Service {
             getAnswer.setProgress(100);
             getAnswer.setEnabled(true);
 
-            if (Data.IMAGE_LOGS_STORAGE) {
-                AsyncTask.execute(() -> {
-                    Utils.writeToStorage(image);
-                    Utils.writeToStorage(lines);
-                });
-            }
+            File logs = Data.IMAGE_LOGS_STORAGE ? getExternalFilesDir("logs") : null;
+            if (logs != null) AsyncTask.execute(() -> Utils.writeLog(logs, image, lines));
         }
 
         @Override
