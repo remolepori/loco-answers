@@ -70,8 +70,8 @@ public class Engine {
             try {
                 Score score = new Score(fetch(searchUrl, query.toString().trim()), question.getOptions());
                 labels = score.labels;
-                int answer = score.best(negative);
-                if (answer != NO_ANSWER) return answer;
+                // Not after a tie: the numbers help the user more than the weaker second engine.
+                if (score.isUseful()) return score.best(negative);
             } catch (Exception e) {
                 Logger.logException(e);
             }

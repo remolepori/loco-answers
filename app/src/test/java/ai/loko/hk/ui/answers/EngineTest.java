@@ -77,8 +77,14 @@ public class EngineTest {
     }
 
     @Test
-    public void negativeTieDoesNotPickTheMostHits() {
-        assertEquals(1, engine("aa dd dd dd dd", "", "which is not x", "aa", "bb", "cc", "dd").search());
+    public void tieIsNoAnswer() {
+        assertEquals(Engine.NO_ANSWER, engine("aa dd dd dd dd", "", "which is not x", "aa", "bb", "cc", "dd").search());
+        assertEquals(2, engine("aa bb cc cc", "", "q", "aa", "bb", "cc").search());
+
+        // The user picks one of the two, so the second engine must not replace the numbers.
+        Engine engine = engine("peru peru ireland ireland", "ireland", "potatoes?", "Spain", "Peru", "Ireland");
+        assertEquals(Engine.NO_ANSWER, engine.search());
+        assertArrayEquals(new String[]{"spain(0) =(0)", "peru(2) =(2)", "ireland(2) =(2)"}, engine.getLabels());
     }
 
     @Test

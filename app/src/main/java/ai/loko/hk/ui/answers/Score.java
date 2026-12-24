@@ -79,16 +79,27 @@ class Score {
 
     /**
      * @param negative true if the question asks for the option that does not fit
-     * @return index of the first option with the most (negative: fewest) hits, or
-     * {@link Engine#NO_ANSWER} if all options are equal
+     * @return index of the option with the most (negative: fewest) hits, or
+     * {@link Engine#NO_ANSWER} if there is more than one
      */
     int best(boolean negative) {
-        if (allEqual(values)) return Engine.NO_ANSWER;
         int best = 0;
+        boolean tie = false;
         for (int i = 1; i < values.length; i++) {
-            if (negative ? values[i] < values[best] : values[i] > values[best]) best = i;
+            int lead = negative ? values[best] - values[i] : values[i] - values[best];
+            if (lead > 0) {
+                best = i;
+                tie = false;
+            } else if (lead == 0) {
+                tie = true;
+            }
         }
-        return best;
+        return tie ? Engine.NO_ANSWER : best;
+    }
+
+    /** @return true if the text tells the options apart */
+    boolean isUseful() {
+        return !allEqual(values);
     }
 
     private static boolean allEqual(int[] values) {
