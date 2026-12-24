@@ -39,18 +39,11 @@ import java.util.List;
 public interface ProfileDAO {
 
     @Insert
-    void insert(ProfileEntity profileEntity);
+    long insert(ProfileEntity profileEntity);
 
     @Delete
     void delete(ProfileEntity profileEntity);
 
     @Query("SELECT * FROM ProfileEntity")
     List<ProfileEntity> getAll();
-
-    @Query("SELECT uid FROM ProfileEntity WHERE y1=:y1")
-    int getPrimaryKey(float y1);
-
-    @Query("Delete from ProfileEntity WHERE uid=:uid")
-    void deleteBY_UID(int uid);
-
 }

@@ -166,7 +166,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
             String language = preference.getKey().equals(languageKey) ? (String) value : prefs.getString(languageKey, "eng");
             if (TesseractImageTextReader.dataFile(type, language).exists()) return true;
 
-            new DownloadTask(preference, value).execute(type, language);
+            new DownloadTask(preference, value).executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, type, language);
             return false;
         }
 

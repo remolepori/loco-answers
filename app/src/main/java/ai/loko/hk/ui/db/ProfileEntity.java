@@ -42,8 +42,9 @@ public class ProfileEntity {
     private float x2;
     private float y2;
 
+    /** @param uid 0 for a new profile, {@link ProfileDAO#insert} returns the real one */
     public ProfileEntity(int uid, String name, float x1, float y1, float x2, float y2) {
-        //this.uid = uid;
+        this.uid = uid;
         this.name = name;
         this.x1 = x1;
         this.y1 = y1;
