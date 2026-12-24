@@ -29,7 +29,6 @@
 package com.balsikandar.crashreporter.ui;
 
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -42,8 +41,6 @@ import com.balsikandar.crashreporter.utils.AppUtils;
 import com.balsikandar.crashreporter.utils.FileUtils;
 
 import java.io.File;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
 
 public class LogMessageActivity extends AppCompatActivity {
 
@@ -98,7 +95,7 @@ public class LogMessageActivity extends AppCompatActivity {
             }
             return true;
         } else if (item.getItemId() == R.id.share_crash_log) {
-            shareCrashReport(filePath);
+            shareCrashReport();
             return true;
         } else {
             return super.onOptionsItemSelected(item);
@@ -106,13 +103,12 @@ public class LogMessageActivity extends AppCompatActivity {
 
     }
 
-    private void shareCrashReport(String filePath) {
-        try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SubhamTyagi/loco-answers/issues/new?title=" + URLEncoder.encode("App Crash", "UTF-8") + "&body=" + URLEncoder.encode(crashLog + "-----------------\n\n" + appInfo.getText().toString(), "UTF-8"))));
-        } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
-        }
-
+    /** The user picks who gets the report. */
+    private void shareCrashReport() {
+        Intent report = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_SUBJECT, "App Crash")
+                .putExtra(Intent.EXTRA_TEXT, crashLog + "-----------------\n\n" + appInfo.getText());
+        startActivity(Intent.createChooser(report, null));
     }
 
 }

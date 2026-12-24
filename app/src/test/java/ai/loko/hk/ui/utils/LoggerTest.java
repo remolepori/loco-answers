@@ -31,11 +31,13 @@ package ai.loko.hk.ui.utils;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
 
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.balsikandar.crashreporter.R;
 import com.balsikandar.crashreporter.ui.CrashReporterActivity;
+import com.balsikandar.crashreporter.ui.LogMessageActivity;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -43,10 +45,13 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
@@ -66,5 +71,21 @@ public class LoggerTest {
                 shadowOf(notification.contentIntent).getSavedIntent()).setup().get();
         assertEquals(1, ((RecyclerView) activity.findViewById(R.id.exceptionRecyclerView)).getAdapter().getItemCount());
         assertEquals(0, ((RecyclerView) activity.findViewById(R.id.crashRecyclerView)).getAdapter().getItemCount());
+    }
+
+    @Test
+    public void userPicksWhoGetsTheReport() throws Exception {
+        File log = File.createTempFile("report", ".txt");
+        Files.write(log.toPath(), "connection lost".getBytes());
+        LogMessageActivity activity = Robolectric.buildActivity(LogMessageActivity.class,
+                new Intent().putExtra("LogMessage", log.getPath())).setup().get();
+        shadowOf(activity).clickMenuItem(R.id.share_crash_log);
+
+        Intent chooser = shadowOf(activity).getNextStartedActivity();
+        assertEquals(Intent.ACTION_CHOOSER, chooser.getAction());
+        Intent report = chooser.getParcelableExtra(Intent.EXTRA_INTENT);
+        assertEquals(Intent.ACTION_SEND, report.getAction());
+        String text = report.getStringExtra(Intent.EXTRA_TEXT);
+        assertTrue(text, text.contains("connection lost") && text.contains("VERSION.RELEASE"));
     }
 }

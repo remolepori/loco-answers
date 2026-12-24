@@ -113,7 +113,7 @@ public class MainActivity extends AppCompatActivity {
     private void checkForUpdates() {
         new AppUpdater(this)
                 .setUpdateFrom(UpdateFrom.JSON)
-                .setUpdateJSON("https://raw.githubusercontent.com/SubhamTyagi/loco-answers/master/update-changelog.json")
+                .setUpdateJSON("https://raw.githubusercontent.com/remolepori/loco-answers/master/update-changelog.json")
                 .start();
     }
 
@@ -198,11 +198,11 @@ public class MainActivity extends AppCompatActivity {
         if (id == R.id.menu_settings) {
             startActivity(new Intent(this, SettingsActivity.class));
         } else if (id == R.id.menu_help) {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SubhamTyagi/loco-answers/blob/master/HELP.md")));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/remolepori/loco-answers/blob/master/HELP.md")));
         } else if (id == R.id.menu_about) {
             about();
         } else if (id == R.id.menu_update) {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SubhamTyagi/loco-answers/releases/")));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/remolepori/loco-answers/releases/")));
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -328,7 +328,6 @@ public class MainActivity extends AppCompatActivity {
                 .setConfirmClickListener(new SweetAlertDialog.OnSweetClickListener() {
                     @Override
                     public void onClick(SweetAlertDialog sweetAlertDialog) {
-                        //startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SubhamTyagi/loco-answers/releases/")));
                         sweetAlertDialog.dismissWithAnimation();
                     }
                 }).show();
