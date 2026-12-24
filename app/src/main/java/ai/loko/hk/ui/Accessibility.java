@@ -35,7 +35,9 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import ai.loko.hk.ui.answers.Engine;
 import ai.loko.hk.ui.model.Question;
@@ -50,355 +52,46 @@ import static android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE;
  */
 public class Accessibility extends AccessibilityService {
 
-    static String option1 = "",
-            option2 = "",
-            option3 = "";
-    static String question = "";
+    private static final int OPTIONS = 3;
+
+    /**
+     * The view ids of a quiz app: the question, then its options. A single id means that all options share it.
+     * The system only tells us about the apps in accessibilty.xml, so a new one has to be there too.
+     */
+    static final Map<String, String[]> VIEW_IDS = new HashMap<>();
+
+    static {
+        VIEW_IDS.put("com.showtimeapp", new String[]{"question", "answer"});
+        VIEW_IDS.put("com.brainbaazi", new String[]{"text_question", "button_option1", "button_option2", "button_option3"});
+        VIEW_IDS.put("qureka.live.game.show", new String[]{"question", "option_one", "option_two", "option_three"});
+        VIEW_IDS.put("com.prodege.swagiq", new String[]{"txt_question", "lyt_answers"});
+    }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED == event.getEventType()) {
-            AccessibilityNodeInfo source = event.getSource();
-            if (source != null) try {
-                switch (source.getPackageName().toString().toLowerCase()) {
-                    case "com.showtimeapp":
-                        getQuestionAndOptionFromScreen(source);
-                        break;
-                    case "com.brainbaazi":
-                        brainbazzi(source);
-                        break;
-                    case "com.intermedia.hq":
-                        hq(source);
-                        break;
-                    case "qureka.live.game.show":
-                        qureka(source);
-                        break;
-                    case "com.portkey.mobshow":
-                        mobshow(source);
-                        break;
-                    case "com.beamnext.jusplay":
-                        justplay(source);
-                        break;
-                    case "com.ushareit.weshow":
-                        weshow(source);
-                        break;
-                    case "com.kryptolabs.android.speakerswire":
-                        swoo(source);
-                        break;
-                    case "live.trivia.theq":
-                        theQ(source);
-                        break;
-                    case "com.prodege.swagiq":
-                        swagiq(source);
-                        break;
-                }
-            } catch (Exception ignored) {
+        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return;
+        AccessibilityNodeInfo source = event.getSource();
+        String[] ids = VIEW_IDS.get(String.valueOf(event.getPackageName()));
+        if (source == null || ids == null) return;
 
-            }
-        }
-
-    }
-
-    private void swagiq(AccessibilityNodeInfo source) {
-        String str = "com.prodege.swagiq";
+        String prefix = event.getPackageName() + ":id/";
+        List<AccessibilityNodeInfo> questions = source.findAccessibilityNodeInfosByViewId(prefix + ids[0]);
+        if (questions.isEmpty()) return;
         try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/txt_question");
-            List<AccessibilityNodeInfo> option1id = source.findAccessibilityNodeInfosByViewId(str + ":id/lyt_answers");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1id.get(0).getText().toString();
-                option2 = option1id.get(1).getText().toString();
-                option3 = option1id.get(2).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-                // isQuestionDisplayed = true;
-                questionId.clear();
-                option1id.clear();
+            String[] options = new String[OPTIONS];
+            for (int i = 0; i < OPTIONS; i++) {
+                boolean shared = ids.length == 2;
+                options[i] = source.findAccessibilityNodeInfosByViewId(prefix + ids[shared ? 1 : i + 1])
+                        .get(shared ? i : 0).getText().toString();
             }
-        } catch (Exception io) {
-            io.printStackTrace();
-            // Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-
-        }
-
-    }
-
-    private void theQ(AccessibilityNodeInfo source) {
-        String str = "live.trivia.theq";
-        try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/questionTitle");
-            List<AccessibilityNodeInfo> option1id = source.findAccessibilityNodeInfosByViewId(str + ":id/choiceText");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1id.get(0).getText().toString();
-                option2 = option1id.get(1).getText().toString();
-                option3 = option1id.get(2).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-                // isQuestionDisplayed = true;
-                questionId.clear();
-                option1id.clear();
-            }
-        } catch (Exception io) {
-            io.printStackTrace();
-            // Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-
-        }
-
-    }
-
-    private void swoo(AccessibilityNodeInfo source) {
-        String str = "com.kryptolabs.android.speakerswire";
-        try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/question");
-            List<AccessibilityNodeInfo> option1id = source.findAccessibilityNodeInfosByViewId(str + ":id/option_text");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1id.get(0).getText().toString();
-                option2 = option1id.get(1).getText().toString();
-                option3 = option1id.get(2).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-                // isQuestionDisplayed = true;
-                questionId.clear();
-                option1id.clear();
-            }
-        } catch (Exception io) {
-            io.printStackTrace();
-            // Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-        }
-    }
-
-
-    private void weshow(AccessibilityNodeInfo source) {
-
-        String str = "m.ushareit.weshow";
-        try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/question_title");
-            List<AccessibilityNodeInfo> option1ID = source.findAccessibilityNodeInfosByViewId(str + ":id/answer_options");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1ID.get(0).getText().toString();
-                option2 = option1ID.get(1).getText().toString();
-                option3 = option1ID.get(2).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-                // isQuestionDisplayed = true;
-                questionId.clear();
-                option1ID.clear();
-            }
-
-        } catch (Exception io) {
-            io.printStackTrace();
-            //  Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-        }
-
-    }
-
-    private void justplay(AccessibilityNodeInfo source) {
-
-        String str = "com.beamnext.jusplay";
-
-        try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/titleTextView");
-            List<AccessibilityNodeInfo> option1ID = source.findAccessibilityNodeInfosByViewId(str + ":id/answer1TV");
-            List<AccessibilityNodeInfo> option2ID = source.findAccessibilityNodeInfosByViewId(str + ":id/answer2TV");
-            List<AccessibilityNodeInfo> option3ID = source.findAccessibilityNodeInfosByViewId(str + ":id/answer3TV");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1ID.get(0).getText().toString();
-                option2 = option2ID.get(0).getText().toString();
-                option3 = option3ID.get(0).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-
-                questionId.clear();
-                option1ID.clear();
-                option2ID.clear();
-                option3ID.clear();
-            }
-        } catch (Exception io) {
-            io.printStackTrace();
-            //  Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-        }
-    }
-
-
-    private void mobshow(AccessibilityNodeInfo source) {
-
-        String str = "com.portkey.mobshow";
-
-        try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/question_text");
-            List<AccessibilityNodeInfo> option1ID = source.findAccessibilityNodeInfosByViewId(str + ":id/option_button_a");
-            List<AccessibilityNodeInfo> option2ID = source.findAccessibilityNodeInfosByViewId(str + ":id/option_button_b");
-            List<AccessibilityNodeInfo> option3ID = source.findAccessibilityNodeInfosByViewId(str + ":id/option_button_c");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1ID.get(0).getText().toString();
-                option2 = option2ID.get(0).getText().toString();
-                option3 = option3ID.get(0).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-                questionId.clear();
-                option1ID.clear();
-                option2ID.clear();
-                option3ID.clear();
-            }
-        } catch (Exception io) {
-            io.printStackTrace();
-            // Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-        }
-    }
-
-    private void hq(AccessibilityNodeInfo source) {
-        String str = "com.intermedia.hq";
-
-        try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/question");
-            List<AccessibilityNodeInfo> option1ID = source.findAccessibilityNodeInfosByViewId(str + ":id/answer_button_one");
-            List<AccessibilityNodeInfo> option2ID = source.findAccessibilityNodeInfosByViewId(str + ":id/answer_button_two");
-            List<AccessibilityNodeInfo> option3ID = source.findAccessibilityNodeInfosByViewId(str + ":id/answer_button_three");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1ID.get(0).getText().toString();
-                option2 = option2ID.get(0).getText().toString();
-                option3 = option3ID.get(0).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-
-                questionId.clear();
-                option1ID.clear();
-                option2ID.clear();
-                option3ID.clear();
-            }
-        } catch (Exception io) {
-            io.printStackTrace();
-            //  Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-        }
-    }
-
-    private void qureka(AccessibilityNodeInfo source) {
-
-        String str = "qureka.live.game.show";
-
-        try {
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/question");
-
-            List<AccessibilityNodeInfo> option1ID = source.findAccessibilityNodeInfosByViewId(str + ":id/option_one");
-            List<AccessibilityNodeInfo> option2ID = source.findAccessibilityNodeInfosByViewId(str + ":id/option_two");
-            List<AccessibilityNodeInfo> option3ID = source.findAccessibilityNodeInfosByViewId(str + ":id/option_three");
-            int sizeOfQuestion = questionId.size();
-
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-                option1 = option1ID.get(0).getText().toString();
-                option2 = option2ID.get(0).getText().toString();
-                option3 = option3ID.get(0).getText().toString();
-
-                findAnswer(question, option1, option2, option3);
-
-                questionId.clear();
-                option1ID.clear();
-                option2ID.clear();
-                option3ID.clear();
-            }
-        } catch (Exception io) {
-          
-            // Toast.makeText(this, "Error:::" + io.getMessage(), Toast.LENGTH_SHORT).show();
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-        }
-    }
-
-    private void brainbazzi(AccessibilityNodeInfo source) {
-        String str = "com.brainbaazi";
-        try {
-
-            List<AccessibilityNodeInfo> questionId = source.findAccessibilityNodeInfosByViewId(str + ":id/text_question");
-            List<AccessibilityNodeInfo> option1ID = source.findAccessibilityNodeInfosByViewId(str + ":id/button_option1");
-            List<AccessibilityNodeInfo> option2ID = source.findAccessibilityNodeInfosByViewId(str + ":id/button_option2");
-            List<AccessibilityNodeInfo> option3ID = source.findAccessibilityNodeInfosByViewId(str + ":id/button_option3");
-            int sizeOfQuestion = questionId.size();
-            if (sizeOfQuestion > 0) {
-
-                question = questionId.get(0).getText().toString();
-
-                option1 = option1ID.get(0).getText().toString();
-                option2 = option2ID.get(0).getText().toString();
-                option3 = option3ID.get(0).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-                questionId.clear();
-                option1ID.clear();
-                option2ID.clear();
-                option3ID.clear();
-            }
-        } catch (Exception io) {
-            
-            showCustomAlert("Error:Accessibility is either switch off or disabled on this screen ");
-        }
-
-    }
-
-
-    void getQuestionAndOptionFromScreen(AccessibilityNodeInfo source) {
-
-        String str = "com.showtimeapp";
-        try {
-            List<AccessibilityNodeInfo> questionIDs = source.findAccessibilityNodeInfosByViewId(str + ":id/question");
-            List<AccessibilityNodeInfo> optionsIDs = source.findAccessibilityNodeInfosByViewId(str + ":id/answer");
-            int sizeOfQuestion = questionIDs.size();
-
-            if (sizeOfQuestion > 0) {
-                question = questionIDs.get(0).getText().toString();
-                option1 = optionsIDs.get(0).getText().toString();
-                option2 = optionsIDs.get(1).getText().toString();
-                option3 = optionsIDs.get(2).getText().toString();
-                findAnswer(question, option1, option2, option3);
-
-                questionIDs.clear();
-                optionsIDs.clear();
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+            findAnswer(questions.get(0).getText().toString(), options);
+        } catch (RuntimeException e) { // an option is missing or has no text
+            new CustomToast(this, "Error:Accessibility is either switch off or disabled on this screen ").show();
         }
     }
 
     private void findAnswer(String question, String... options) {
         new Update().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, new Question(question, Arrays.asList(options)));
-    }
-
-    public void showCustomAlert(String msg) {
-        new CustomToast(this, msg).show();
     }
 
     @Override

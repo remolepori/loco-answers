@@ -27,12 +27,7 @@
 1. Loco `version 2.1.9 or older`
 2. Brainbazzi `2.0.4 or older`
 3. Qureka `latest 1.0.30 or older`
-4. SWOO `5.7.0 or older`
-5. HQ `1.6.2 or older`
-6. The Question `2.0.6 or older`
-8. We Show
-9. Mob Show
-10. Swag IQ
+4. Swag IQ
 
 ## Contribution
 * [Shubham Tyagi](https://subhamtyagi.github.io/) 
