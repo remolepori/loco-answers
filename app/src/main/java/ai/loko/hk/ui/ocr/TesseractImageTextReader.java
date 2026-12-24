@@ -29,27 +29,59 @@
 package ai.loko.hk.ui.ocr;
 
 import android.graphics.Bitmap;
+import android.os.Environment;
 
 import com.googlecode.tesseract.android.TessBaseAPI;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.net.URLConnection;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
 import ai.loko.hk.ui.utils.Logger;
+import ai.loko.hk.ui.utils.Utils;
 
 /** Text recognition with Tesseract. */
 public class TesseractImageTextReader implements TextReader {
 
+    private static final String FOLDER = Environment.getExternalStorageDirectory() + "/tesseract4/";
+    private static final int TIMEOUT_MS = 15_000;
+
     private final TessBaseAPI api = new TessBaseAPI();
     private boolean ready;
 
-    public TesseractImageTextReader(String path, String language) {
+    /** @param type of the data like in the settings: fast, standard or best */
+    public TesseractImageTextReader(String type, String language) {
         try {
-            ready = api.init(path, language);
-            if (ready) api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO_OSD);
+            ready = api.init(FOLDER + type, language);
+            if (ready) {
+                api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO_OSD);
+            } else {
+                // Broken, for example a download of an old version that stopped. The settings load it again.
+                dataFile(type, language).delete();
+            }
         } catch (IllegalArgumentException e) { // the folder does not exist
             Logger.logException(e);
+        }
+    }
+
+    /** The file that Tesseract needs to read a language. */
+    public static File dataFile(String type, String language) {
+        return new File(FOLDER + type + "/tessdata/" + language + ".traineddata");
+    }
+
+    public static void downloadData(String type, String language) throws IOException {
+        String repository = type.equals("standard") ? "tessdata" : "tessdata_" + type;
+        URLConnection connection = new URL("https://raw.githubusercontent.com/tesseract-ocr/"
+                + repository + "/4.0.0/" + language + ".traineddata").openConnection();
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        try (InputStream in = connection.getInputStream()) {
+            Utils.saveAtomically(in, dataFile(type, language));
         }
     }
 

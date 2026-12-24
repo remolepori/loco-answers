@@ -359,24 +359,8 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-
-        if (requestCode == REQUEST_CODE_STORAGE_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                new File(Constant.PATH).mkdirs();
-                new File(Constant.PATH_TO_ERRORS).mkdirs();
-                new File(Constant.PATH_OF_TESSERACT_DATA_STANDARD).mkdirs();
-                new File(Constant.PATH_OF_TESSERACT_DATA_FAST).mkdirs();
-                new File(Constant.PATH_OF_TESSERACT_DATA_BEST).mkdirs();
-
-                try {
-                    new File(Constant.PATH, ".nomedia").createNewFile();
-                } catch (IOException e) {
-                    Logger.logException(e);
-                }
-            } else {
-                finish();
-            }
-        }
-
+        // An empty result means that the question was interrupted, for example by a rotation.
+        if (requestCode == REQUEST_CODE_STORAGE_PERMISSION && grantResults.length > 0
+                && grantResults[0] != PackageManager.PERMISSION_GRANTED) finish();
     }
 }

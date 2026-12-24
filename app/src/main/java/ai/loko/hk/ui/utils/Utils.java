@@ -42,6 +42,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.Writer;
 import java.util.Arrays;
@@ -86,6 +87,22 @@ public class Utils {
         paint.setColorFilter(f);
         c.drawBitmap(bmpOriginal, 0, 0, paint);
         return bmpGrayscale;
+    }
+
+    /** Saves the whole stream, or leaves the file as it was if the stream breaks off. */
+    public static void saveAtomically(InputStream in, File file) throws IOException {
+        File partial = new File(file.getPath() + ".tmp");
+        partial.getParentFile().mkdirs();
+        try {
+            try (OutputStream out = new FileOutputStream(partial)) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            }
+            if (!partial.renameTo(file)) throw new IOException("Cannot save " + file);
+        } finally {
+            partial.delete(); // already gone if everything worked
+        }
     }
 
     /** Saves what the text recognition has seen, to find errors. Only the newest files are kept. */

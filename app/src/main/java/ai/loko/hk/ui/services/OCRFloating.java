@@ -59,7 +59,6 @@ import java.util.List;
 
 import ai.loko.hk.ui.MainActivity;
 import ai.loko.hk.ui.answers.Engine;
-import ai.loko.hk.ui.constants.Constant;
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.model.Question;
 import ai.loko.hk.ui.ocr.ImageTextReader;
@@ -161,22 +160,9 @@ public class OCRFloating extends Service {
                 mFloatingView.findViewById(R.id.optionC),
                 mFloatingView.findViewById(R.id.optionD)};
 
-        if (Data.IS_TESSERACT_OCR_USE) {
-            String path;
-            switch (Data.TESSERACT_DATA) {
-                case "best":
-                    path = Constant.TESSERACT_PATH_BEST;
-                    break;
-                case "standard":
-                    path = Constant.TESSERACT_PATH_STANDARD;
-                    break;
-                default:
-                    path = Constant.TESSERACT_PATH_FAST;
-            }
-            textReader = new TesseractImageTextReader(path, Data.TESSERACT_LANGUAGE);
-        } else {
-            textReader = new ImageTextReader(getApplicationContext());
-        }
+        textReader = Data.IS_TESSERACT_OCR_USE
+                ? new TesseractImageTextReader(Data.TESSERACT_DATA, Data.TESSERACT_LANGUAGE)
+                : new ImageTextReader(getApplicationContext());
 
         final Screenshotter screenshotter = new Screenshotter(getApplicationContext(), bitmap -> {
             if (bitmap == null) {
