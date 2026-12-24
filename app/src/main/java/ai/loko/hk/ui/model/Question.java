@@ -31,6 +31,7 @@ package ai.loko.hk.ui.model;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 /** A question and its possible answers, in lower case so they can be compared with web text. */
 public class Question {
@@ -39,10 +40,10 @@ public class Question {
     private final List<String> options;
 
     public Question(String text, List<String> options) {
-        String lower = text.trim().toLowerCase();
+        String lower = text.trim().toLowerCase(Locale.ROOT);
         this.text = lower.endsWith("?") ? lower.substring(0, lower.length() - 1).trim() : lower;
         List<String> lowerOptions = new ArrayList<>();
-        for (String option : options) lowerOptions.add(option.trim().toLowerCase());
+        for (String option : options) lowerOptions.add(option.trim().toLowerCase(Locale.ROOT));
         this.options = Collections.unmodifiableList(lowerOptions);
     }
 

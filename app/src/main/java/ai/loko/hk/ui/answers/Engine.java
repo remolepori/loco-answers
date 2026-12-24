@@ -28,13 +28,16 @@
 
 package ai.loko.hk.ui.answers;
 
+import org.jsoup.Connection;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.model.Question;
@@ -83,7 +86,12 @@ public class Engine {
 
     /** Overridden in tests. */
     String fetch(String searchUrl, String query) throws IOException {
-        return Jsoup.connect(searchUrl + URLEncoder.encode(query, "UTF-8") + "&num=20")
-                .userAgent(Data.USER_AGENT).get().body().text().toLowerCase();
+        Connection.Response response = Jsoup.connect(searchUrl + URLEncoder.encode(query, "UTF-8") + "&num=20")
+                .userAgent(Data.USER_AGENT).execute();
+        // DuckDuckGo answers with 202 when it asks for a proof that we are not a robot.
+        if (response.statusCode() != 200) throw new IOException(response.statusCode() + " from " + searchUrl);
+        Document page = response.parse();
+        page.select("select").remove(); // a menu with all countries would count as hits
+        return page.body().text().toLowerCase(Locale.ROOT);
     }
 }

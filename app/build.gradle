@@ -32,7 +32,10 @@ apply plugin: 'com.android.application'
 android {
     namespace 'ui'
     buildFeatures { buildConfig true }
-    testOptions { unitTests.includeAndroidResources true }
+    testOptions.unitTests {
+        includeAndroidResources true
+        all { systemProperty 'http.agent', 'test' } // Android always sets it
+    }
     compileSdkVersion 34
 
     defaultConfig {

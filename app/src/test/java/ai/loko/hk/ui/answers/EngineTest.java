@@ -33,6 +33,8 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 
 import java.io.IOException;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.util.Arrays;
 
 import ai.loko.hk.ui.data.Data;
@@ -40,6 +42,7 @@ import ai.loko.hk.ui.model.Question;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 @RunWith(RobolectricTestRunner.class)
 public class EngineTest {
@@ -110,5 +113,35 @@ public class EngineTest {
         Engine second = engine("lion lion tiger", "bear", "which cat?", "Lion", "Tiger", "Bear");
         first.search();
         assertEquals(0, second.search());
+    }
+
+    @Test
+    public void robotCheckIsNotAResult() throws IOException {
+        String url = serveOnce("202 Accepted", "select all squares containing a duck");
+        Engine engine = new Engine(new Question("q", Arrays.asList("duck", "goose", "swan")));
+        assertThrows(IOException.class, () -> engine.fetch(url, "q"));
+    }
+
+    @Test
+    public void menuOfCountriesIsNotAResult() throws IOException {
+        String url = serveOnce("200 OK", "<select><option>Peru</option></select> Bogota is in Colombia");
+        Engine engine = new Engine(new Question("q", Arrays.asList("peru", "colombia", "cuba")));
+        assertEquals("bogota is in colombia", engine.fetch(url, "q"));
+    }
+
+    /** A web server that answers one request. */
+    private static String serveOnce(String status, String page) throws IOException {
+        ServerSocket server = new ServerSocket(0);
+        new Thread(() -> {
+            try (Socket client = server.accept()) {
+                client.getInputStream().read(new byte[4096]);
+                client.getOutputStream().write(("HTTP/1.1 " + status + "\r\nContent-Type: text/html\r\nContent-Length: "
+                        + page.length() + "\r\n\r\n" + page).getBytes());
+                server.close();
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }).start();
+        return "http://localhost:" + server.getLocalPort() + "/?q=";
     }
 }

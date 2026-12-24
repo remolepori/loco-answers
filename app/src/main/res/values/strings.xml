@@ -52,44 +52,26 @@
     <string name="giveoverlaypermission">Overlay Permission</string>
     <string name="accessibility">Accessibility Permission</string>
     <string name="supported_apps">Trivia apps in which you can take screenshot of questions, are supported</string>
-    <string name="search_engine_key">search_engine_key</string>
+    <string name="search_engine_key">search_engine_url_key</string>
     <string name="custom_search_engine">custom_search_engine</string>
     <string name="custom_search_engine_url">custom_search_engine_url</string>
 
     <string-array name="list_preference_url_list">
-        <item>https://www.google.com/search?q=</item>
-        <item>https://www.bing.com/search?q=</item>
         <item>https://html.duckduckgo.com/html/?q=</item>
-        <item>https://www.yandex.com/search/?text=</item>
+        <item>https://www.bing.com/search?q=</item>
         <item>https://in.search.yahoo.com/search?p=</item>
-        <item>https://www.ask.com/web?q=</item>
+        <item>https://www.yandex.com/search/?text=</item>
         <item>https://www.startpage.com/do/search?query=</item>
-        <item>https://searx.me/?q=</item>
-        <item>https://search.aol.com/aol/search;?q=</item>
-        <!--<item>https://en.wikipedia.org/wiki/Special:Search?search=</item>-->
-        <item>http://msxml.excite.com/search/web?q=</item>
         <item>https://www.ecosia.org/search?q=</item>
-        <item>http://results.dogpile.com/search/web?q=</item>
-        <item>https://www.qwant.com/?q=</item>
-        <!-- <item>https://search.webopedia.com/serp?q=</item>
-        <item>https://www.wolframalpha.com/input/?i=</item>-->
     </string-array>
 
     <string-array name="list_preference_search_engine">
-        <item>Google</item>
-        <item>Bing</item>
         <item>DuckDuckGo</item>
-        <item>Yandex</item>
+        <item>Bing</item>
         <item>Yahoo!</item>
-        <item>Ask.com</item>
+        <item>Yandex</item>
         <item>Start Page</item>
-        <item>SearX.me</item>
-        <item>Aol.com</item>
-        <!--<item>Wikipedia</item>-->
-        <item>Excite</item>
         <item>Ecosia</item>
-        <item>Dogpile</item>
-        <item>Qwant</item>
     </string-array>
     <string name="title_activity_profile">Select Profile</string>
     <string name="delete">DELETE</string>
@@ -121,6 +103,9 @@
     <string name="d">D:</string>
     <string name="option_d">Option D</string>
     <string name="no_answer_found">No answer found</string>
+    <string name="download_finished">Download finished</string>
+    <string name="download_failed">Download failed</string>
+    <string name="download_failed_detail">The setting was not changed. Check the internet connection and the free storage</string>
     <string name="screenshot_failed">Could not take a screenshot</string>
     <string name="no_image_selected">Select a screenshot first</string>
     <string name="options_not_recognized">Could not read the question and all options</string>
