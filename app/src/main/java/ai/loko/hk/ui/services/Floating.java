@@ -64,6 +64,7 @@ public class Floating extends Service {
 
     public static final String EXTRA_LABELS = "labels";
     public static final String EXTRA_ANSWER = "answer";
+    private static final int NOTIFICATION_ID = 1234;
 
     ActionProcessButton getAnswer;//, wiki;
     private NotificationManager notificationManager;
@@ -207,7 +208,7 @@ public class Floating extends Service {
     public void onDestroy() {
         super.onDestroy();
         if (mFloatingView != null) mWindowManager.removeView(mFloatingView);
-        notificationManager.cancelAll();
+        notificationManager.cancel(NOTIFICATION_ID); // not all, reports about errors must stay
 
     }
 
@@ -227,6 +228,6 @@ public class Floating extends Service {
 
        // NotificationManager notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(this);
-        notificationManager.notify(1234, mBuilder.build());
+        notificationManager.notify(NOTIFICATION_ID, mBuilder.build());
     }
 }

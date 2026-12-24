@@ -78,6 +78,7 @@ public class OCRFloating extends Service {
     public static final String EXTRA_OPTION_COUNT = "optionCount";
     /** Number of options the running overlay looks for, 0 if it is not running. */
     public static int runningOptionCount = 0;
+    private static final int NOTIFICATION_ID = 1545;
 
     ActionProcessButton getAnswer;
 
@@ -222,7 +223,7 @@ public class OCRFloating extends Service {
                 .setOngoing(true).setAutoCancel(true)
                 .addAction(android.R.drawable.ic_menu_more, "Open Trivia Hack", pendingIntent);
 
-        notificationManager.notify(1545, mBuilder.build());
+        notificationManager.notify(NOTIFICATION_ID, mBuilder.build());
 
     }
 
@@ -230,7 +231,7 @@ public class OCRFloating extends Service {
     public void onDestroy() {
         super.onDestroy();
         if (mFloatingView != null) mWindowManager.removeView(mFloatingView);
-        notificationManager.cancelAll();
+        notificationManager.cancel(NOTIFICATION_ID); // not all, reports about errors must stay
         runningOptionCount = 0;
         AsyncTask.execute(textReader::close);
     }

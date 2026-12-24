@@ -28,6 +28,10 @@
 
 package ai.loko.hk.ui.services;
 
+import android.app.Application;
+import android.app.Notification;
+import android.app.NotificationManager;
+import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.view.View;
@@ -39,6 +43,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
@@ -46,6 +51,8 @@ import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowWindowManagerImpl;
 import org.robolectric.util.ReflectionHelpers;
+
+import java.util.Arrays;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.ocr.ImageTextReader;
@@ -55,6 +62,7 @@ import ui.R;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.robolectric.Shadows.shadowOf;
 
 @RunWith(RobolectricTestRunner.class)
 public class OCRFloatingTest {
@@ -72,6 +80,20 @@ public class OCRFloatingTest {
 
             service.destroy();
             assertEquals(0, OCRFloating.runningOptionCount);
+        }
+    }
+
+    /** The notification about an error is the only way to the list of errors. */
+    @Test
+    public void stoppingRemovesOnlyTheOwnNotification() {
+        Application app = RuntimeEnvironment.getApplication();
+        NotificationManager notifications = app.getSystemService(NotificationManager.class);
+        notifications.notify(1, new Notification.Builder(app, "stop").build());
+        for (Class<? extends Service> overlay : Arrays.asList(OCRFloating.class, Floating.class)) {
+            ServiceController<? extends Service> service = Robolectric.buildService(overlay, new Intent()).create();
+            assertEquals(2, shadowOf(notifications).size());
+            service.destroy();
+            assertEquals(1, shadowOf(notifications).size());
         }
     }
 
