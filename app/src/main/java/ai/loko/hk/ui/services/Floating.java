@@ -43,7 +43,7 @@ public class Floating extends Overlay {
 
     public static final String EXTRA_LABELS = "labels";
     public static final String EXTRA_ANSWER = "answer";
-    /** What the window shows an answer for. Null if it is closed, empty if it takes the next question it sees. */
+    /** Question and options that the window shows an answer for. Null if it is closed, empty if it takes the next ones. */
     public static String question;
 
     public Floating() {

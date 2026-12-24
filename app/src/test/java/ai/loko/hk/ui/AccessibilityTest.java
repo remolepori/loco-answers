@@ -90,6 +90,7 @@ public class AccessibilityTest {
             Floating.question = "";
             service.onAccessibilityEvent(event(app.getKey(), app.getValue(), "Which planet?", "Venus", "Mars", "Pluto"));
             assertEquals(app.getKey(), Arrays.asList("which planet: [venus, mars, pluto]"), FakeEngine.asked);
+            shadowOf(Looper.getMainLooper()).idle(); // the search is over, so the next app starts its own
         }
     }
 
@@ -102,6 +103,12 @@ public class AccessibilityTest {
         service.onAccessibilityEvent(event(app, ids, "Which planet?", "Venus", "Mars"));
         assertNotNull(ShadowToast.getLatestToast());
         assertEquals(new ArrayList<>(), FakeEngine.asked);
+
+        // The quiz takes the options away when the time is up. The answer is there, so this is no error.
+        service.onAccessibilityEvent(event(app, ids, "Which planet?", "Venus", "Mars", "Pluto"));
+        ShadowToast.reset();
+        service.onAccessibilityEvent(event(app, ids, "Which planet?", "Venus", "Mars"));
+        assertNull(ShadowToast.getLatestToast());
     }
 
     @Test
@@ -111,10 +118,40 @@ public class AccessibilityTest {
         service.onAccessibilityEvent(event("Which star?"));
         assertEquals(2, FakeEngine.asked.size());
 
-        WindowManager windows = (WindowManager) window.get().getSystemService(Context.WINDOW_SERVICE);
-        Shadow.<ShadowWindowManagerImpl>extract(windows).getViews().get(0).findViewById(R.id.getanswer1).performClick();
+        shadowOf(Looper.getMainLooper()).idle(); // the answer is there, so a tap asks again
+        tapGetAnswer();
         for (int i = 0; i < 2; i++) service.onAccessibilityEvent(event("Which star?"));
         assertEquals(3, FakeEngine.asked.size());
+    }
+
+    /** "Which word is right?" can come twice, and some options appear a moment after the question. */
+    @Test
+    public void otherOptionsAreAnotherQuestion() {
+        String app = "com.prodege.swagiq";
+        service.onAccessibilityEvent(event("Which word is right?"));
+        service.onAccessibilityEvent(event(app, Accessibility.VIEW_IDS.get(app), "Which word is right?", "Sun", "Moon", "Star"));
+        assertEquals(Arrays.asList("which word is right: [venus, mars, pluto]", "which word is right: [sun, moon, star]"),
+                FakeEngine.asked);
+
+        shadowOf(Looper.getMainLooper()).idle(); // both searches end, but the first one is out of date
+        assertNotNull(shadowOf(service).getNextStartedService());
+        assertNull(shadowOf(service).getNextStartedService());
+    }
+
+    @Test
+    public void tapDuringTheSearchWaitsForItsResult() {
+        service.onAccessibilityEvent(event("Which planet?"));
+        tapGetAnswer();
+        service.onAccessibilityEvent(event("Which planet?")); // before the result
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("search", shadowOf(service).getNextStartedService().getAction());
+
+        service.onAccessibilityEvent(event("Which star?"));
+        tapGetAnswer();
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("search", shadowOf(service).getNextStartedService().getAction());
+        service.onAccessibilityEvent(event("Which star?")); // after the result
+        assertEquals(2, FakeEngine.asked.size());
     }
 
     @Test
@@ -140,6 +177,11 @@ public class AccessibilityTest {
         while (xml.next() != XmlPullParser.START_TAG) ;
         String names = xml.getAttributeValue("http://schemas.android.com/apk/res/android", "packageNames");
         assertEquals(Accessibility.VIEW_IDS.keySet(), new HashSet<>(Arrays.asList(names.split(","))));
+    }
+
+    private void tapGetAnswer() {
+        WindowManager windows = (WindowManager) window.get().getSystemService(Context.WINDOW_SERVICE);
+        Shadow.<ShadowWindowManagerImpl>extract(windows).getViews().get(0).findViewById(R.id.getanswer1).performClick();
     }
 
     private static AccessibilityEvent event(String question) {
