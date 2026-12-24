@@ -31,6 +31,7 @@ package ai.loko.hk.ui.model;
 import org.junit.Test;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
@@ -53,6 +54,28 @@ public class QuestionTest {
         assertNull(parse(3, "Who wrote Hamlet?", "Goethe", "Shakespeare"));
         assertNull(parse(3, "Who wrote", "Hamlet?", "Goethe", "Shakespeare"));
         assertNull(parse(4, "Who wrote", "Hamlet?", "Goethe", "Shakespeare", "Rowling"));
+    }
+
+    /** The answers would move up by one, and the first one would become a part of the question. */
+    @Test
+    public void extraLineIsNotAnOption() {
+        assertNull(parse(3, "Which film won 11 Oscars?", "The Lord of the Rings:", "The Return of the King", "Gladiator", "Avatar"));
+        assertNull(parse(3, "What is the capital of France?", "Paris", "London", "Berlin", "12"));
+        assertEquals("the capital of france is", parse(3, "The capital of France", "is", "Paris", "London", "Berlin").getText());
+    }
+
+    /** Lines from a real screen with rounded buttons. */
+    @Test
+    public void framesOfButtonsAreNotText() {
+        Question q = parse(3, "Which planet is known as the red", "planet?", "( Venus ~", "( Mars", "\\", "( Pluto");
+        assertEquals("which planet is known as the red planet", q.getText());
+        assertEquals(Arrays.asList("venus", "mars", "pluto"), q.getOptions());
+    }
+
+    @Test
+    public void marksOfAnOptionStay() {
+        List<String> options = Arrays.asList("(500) days of summer", "who?", "#", "50 %");
+        assertEquals(options, parse(4, "Which?", "(500) Days of Summer", "Who?", "#", "50 %").getOptions());
     }
 
     @Test

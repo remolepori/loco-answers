@@ -36,6 +36,9 @@ import java.util.Locale;
 /** A question and its possible answers, in lower case so they can be compared with web text. */
 public class Question {
 
+    /** The text recognition reads the frame of a button as marks like these. */
+    private static final String FRAME = "[\\p{P}|~&&[^?%&@#*]]+";
+
     private final String text;
     private final List<String> options;
 
@@ -55,7 +58,9 @@ public class Question {
     public static Question fromLines(List<String> lines, int optionCount) {
         List<String> filled = new ArrayList<>();
         for (String line : lines) {
-            if (!line.trim().isEmpty()) filled.add(line.trim());
+            // Only marks that stand alone, because "Who?" and "(500) Days of Summer" need theirs.
+            String text = line.trim().replaceAll("^(" + FRAME + "\\s+)+|(\\s+" + FRAME + ")+$", "");
+            if (!text.isEmpty() && !text.matches(FRAME)) filled.add(text);
         }
         int questionLines = filled.size() - optionCount;
         if (questionLines < 1) return null;
@@ -64,10 +69,10 @@ public class Question {
         for (String line : filled.subList(0, questionLines)) text.append(line).append(' ');
         List<String> options = filled.subList(questionLines, filled.size());
 
-        // The question reaches into the options: at least one option was not recognized.
-        if (text.indexOf("?") == -1) {
-            for (String option : options) {
-                if (option.endsWith("?")) return null;
+        // The question ends somewhere else, so an option is missing or takes two lines.
+        if (!filled.get(questionLines - 1).endsWith("?")) {
+            for (String line : filled) {
+                if (line.endsWith("?")) return null;
             }
         }
         return new Question(text.toString(), options);
