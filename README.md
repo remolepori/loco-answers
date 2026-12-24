@@ -53,7 +53,6 @@
 
 ## External Credits
 
- - [Weiping Huang](https://nightonke.outlook.io) for [BoomMenu](https://github.com/Nightonke/BoomMenu).
  - [Danylyk Dmytro](https://dmytrodanylyk.com/) for  [Process Button](https://github.com/dmytrodanylyk/android-process-button).
  - [Anton]( https://vk.com/f0ris) for [Sweet Alert dialog](https://github.com/F0RIS/sweet-alert-dialog).
  - [Bal Sikandar](balsikandar.github.io) for [CrashReporter](https://github.com/MindorksOpenSource/CrashReporter).
@@ -61,7 +60,7 @@
  - [Robert Pösel](https://github.com/Robyer) for[Tesseract 4 Tool for Android](https://github.com/adaptech-cz/Tesseract4Android)
  - [Kamran](http://kamranzafar.github.com/) for [Jtar](https://github.com/kamranzafar/jtar).
  - [Jonathan Hedley](http://jonathanhedley.com) for [Jsoup](https://jsoup.org/).
- - [Arthur](http://TheArtOfDev.com/) for [Android Image Cropper](https://github.com/ArthurHub/Android-Image-Cropper).
+ - [Arthur](http://TheArtOfDev.com/) for [Android Image Cropper](https://github.com/CanHub/Android-Image-Cropper).
  - [Javier Santos](https://github.com/javiersantos) for [App Updator](https://github.com/javiersantos/AppUpdater/).
 
 

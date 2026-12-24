@@ -41,7 +41,7 @@ import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 
-import com.theartofdev.edmodo.cropper.CropImageView;
+import com.canhub.cropper.CropImageView;
 
 import java.io.File;
 
