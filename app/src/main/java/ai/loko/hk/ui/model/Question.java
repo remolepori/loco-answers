@@ -76,7 +76,8 @@ public class Question {
         List<String> options = filled.subList(questionLines, filled.size());
 
         // The question ends somewhere else, so an option is missing or takes two lines.
-        if (!filled.get(questionLines - 1).endsWith("?")) {
+        // Only a hint like "(in 2018)" may follow the question mark.
+        if (!text.toString().matches(".*\\?( \\(.*\\))? ")) {
             for (String line : filled) {
                 if (line.endsWith("?")) return null;
             }

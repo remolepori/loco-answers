@@ -84,6 +84,12 @@ public class QuestionTest {
     }
 
     @Test
+    public void hintAfterTheQuestionMarkBelongsToTheQuestion() {
+        Question q = parse(3, "How many borders has Russia?", "(Not including", "disputed ones)", "12", "13", "14");
+        assertEquals("how many borders has russia? (not including disputed ones)", q.getText());
+    }
+
+    @Test
     public void emptyScreen() {
         assertNull(parse(3));
     }
