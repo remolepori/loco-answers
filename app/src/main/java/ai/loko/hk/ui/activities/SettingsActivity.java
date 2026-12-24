@@ -29,7 +29,6 @@
 package ai.loko.hk.ui.activities;
 
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.os.AsyncTask;
@@ -45,7 +44,7 @@ import androidx.appcompat.app.ActionBar;
 
 import java.io.IOException;
 
-import ai.loko.hk.ui.MainActivity;
+import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.ocr.TesseractImageTextReader;
 import ai.loko.hk.ui.utils.Logger;
 import cn.pedant.SweetAlert.SweetAlertDialog;
@@ -87,7 +86,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
     @Override
     protected void onStop() {
         super.onStop();
-        finish();
+        Data.load(this); // the user can leave without passing the main window
     }
 
     /** Downloads the data for Tesseract. The setting changes only if that works. */
@@ -174,7 +173,7 @@ public class SettingsActivity extends AppCompatPreferenceActivity {
         public boolean onOptionsItemSelected(MenuItem item) {
             int id = item.getItemId();
             if (id == android.R.id.home) {
-                startActivity(new Intent(getActivity(), MainActivity.class));
+                getActivity().finish();
                 return true;
             }
             return super.onOptionsItemSelected(item);

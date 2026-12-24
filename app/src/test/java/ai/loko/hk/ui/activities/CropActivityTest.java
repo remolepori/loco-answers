@@ -38,6 +38,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowDialog;
 
 import ai.loko.hk.ui.constants.Constant;
@@ -66,6 +67,14 @@ public class CropActivityTest {
 
         Intent result = shadowOf(activity).getResultIntent();
         assertArrayEquals(new float[]{0, 0, 1080, 1920}, result.getFloatArrayExtra(Constant.CLIP_POINTS), 2);
+    }
+
+    @Test
+    public void rotationDoesNotAskForTheImageAgain() {
+        ActivityController<CropActivity> controller = Robolectric.buildActivity(CropActivity.class).setup();
+        while (shadowOf(controller.get()).getNextStartedActivity() != null) ; // the first question is fine
+        controller.recreate();
+        assertNull(shadowOf(controller.get()).getNextStartedActivity());
     }
 
     @Test

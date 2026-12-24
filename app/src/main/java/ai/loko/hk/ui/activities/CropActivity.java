@@ -92,7 +92,8 @@ public class CropActivity extends AppCompatActivity {
 
             }
         });
-        startActivityForResult(getImageUri(), IMAGE_PIC_INTENT_CODE);
+        // After a rotation the view brings back its image.
+        if (savedInstanceState == null) startActivityForResult(getImageUri(), IMAGE_PIC_INTENT_CODE);
     }
 
     @Override

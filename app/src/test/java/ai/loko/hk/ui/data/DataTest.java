@@ -35,14 +35,18 @@ import android.preference.PreferenceManager;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 
 import ai.loko.hk.ui.Accessibility;
+import ai.loko.hk.ui.activities.SettingsActivity;
 import ui.R;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
 public class DataTest {
@@ -73,6 +77,16 @@ public class DataTest {
                 .putBoolean(app.getString(R.string.custom_search_engine), true).commit();
         Data.load(app);
         assertEquals("https://custom.example/?q=", Data.BASE_SEARCH_URL);
+    }
+
+    /** The overlay keeps running while the user changes the settings and goes back to the quiz. */
+    @Test
+    public void settingsApplyWhenTheUserLeavesThem() {
+        ActivityController<SettingsActivity> settings = Robolectric.buildActivity(SettingsActivity.class).setup();
+        prefs.edit().putBoolean(app.getString(R.string.fast_mode_key), true).commit();
+        settings.pause().stop();
+        assertTrue(Data.FAST_MODE_FOR_OCR);
+        assertFalse(settings.get().isFinishing());
     }
 
     /** Another process would not see the settings in {@link Data}. */
