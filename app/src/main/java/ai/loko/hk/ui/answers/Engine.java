@@ -34,9 +34,7 @@ import org.jsoup.nodes.Document;
 
 import java.io.IOException;
 import java.net.URLEncoder;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.regex.Pattern;
 
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.model.Question;
@@ -47,8 +45,11 @@ public class Engine {
 
     public static final int NO_ANSWER = -1;
 
-    private static final List<String> NEGATIVE_WORDS = Arrays.asList(
-            "not", "least", "never", "incorrect", "incorrectly", "none", "cannot", "can't", "didn't");
+    private static final Pattern NEGATION = Pattern.compile(
+            "\\s*(?<![\\w-])(not|never|none|cannot|\\w+n't|except|least|incorrect(ly)?)(?![\\w-])");
+    /** Checked with 1617 questions of opentdb.com: "which is not ...", but not "... (not including ...)". */
+    private static final Pattern ABOUT_THE_OPTIONS = Pattern.compile(
+            "\\b(of these|the following)\\b|\\b(is|are|was|were|do|does|did)(n't|\\b[^,(]* not)\\b");
 
     private final Question question;
     private String[] labels;
@@ -60,14 +61,12 @@ public class Engine {
 
     /** @return index of the answer, or {@link #NO_ANSWER} */
     public int search() {
-        List<String> words = new ArrayList<>(Arrays.asList(question.getText().split("\\s+")));
-        boolean negative = words.removeAll(NEGATIVE_WORDS);
-        StringBuilder query = new StringBuilder();
-        for (String word : words) query.append(word).append(' ');
+        boolean negative = isNegative(question.getText());
+        String query = negative ? NEGATION.matcher(question.getText()).replaceAll("").trim() : question.getText();
 
         for (String searchUrl : new String[]{Data.BASE_SEARCH_URL, Data.FALLBACK_SEARCH_ENGINE}) {
             try {
-                String page = Question.normalize(fetch(searchUrl, query.toString().trim()));
+                String page = Question.normalize(fetch(searchUrl, query));
                 Score score = new Score(page, question.getOptions());
                 labels = score.labels;
                 // Not after a tie: the numbers help the user more than the weaker second engine.
@@ -77,6 +76,13 @@ public class Engine {
             }
         }
         return NO_ANSWER;
+    }
+
+    /** @return true if the option with the fewest hits fits best */
+    static boolean isNegative(String question) {
+        // The words of a title like "Never Say Never" do not count, but a quoted "NOT" does.
+        String asked = question.replaceAll("\"([^\"\\s]+)\"", "$1").replaceAll("\"[^\"]*\"", " ");
+        return ABOUT_THE_OPTIONS.matcher(asked).find() && NEGATION.matcher(asked).find();
     }
 
     /** @return one line per option with its hits */

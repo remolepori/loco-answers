@@ -50,9 +50,9 @@ public class Question {
         this.options = Collections.unmodifiableList(normalOptions);
     }
 
-    /** Lower case and straight quotes: one page writes "Schindler's", the next one a curly apostrophe. */
+    /** Lower case, single spaces, straight quotes: one page writes "Schindler's", the next one a curly apostrophe. */
     public static String normalize(String text) {
-        return text.trim().toLowerCase(Locale.ROOT)
+        return text.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ")
                 .replaceAll("[\u2018\u2019]", "'").replaceAll("[\u201c\u201d]", "\"");
     }
 

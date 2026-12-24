@@ -43,7 +43,9 @@ import ai.loko.hk.ui.model.Question;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 @RunWith(RobolectricTestRunner.class)
 public class EngineTest {
@@ -74,6 +76,50 @@ public class EngineTest {
     public void negativeQuestionStaysNegativeInFallback() {
         assertEquals(2, engine(null, "lion lion tiger", "which is not a cat?", "Lion", "Tiger", "Bear").search());
         assertEquals(2, engine("no hits", "lion lion tiger", "which is not a cat?", "Lion", "Tiger", "Bear").search());
+    }
+
+    /** Real quiz questions. */
+    @Test
+    public void negativeQuestionsAreRecognized() {
+        for (String question : new String[]{
+                "Which of these is NOT a capital city?",
+                "Which of these is \"NOT\" a capital city?",
+                "Which of these characters wasn't a villain?",
+                "All of the following are classified as Finno-Ugric languages EXCEPT:",
+                "Which of the following spacecraft never touched the moon?",
+                "The following Spanish provinces are in the north, except:",
+                "Who was not in the band \"The Smiths\"?",
+                "Which band name isn't a Stand?",
+                "Which car brand does NOT belong to General Motors?",
+                "Which character does voice actress Tara Strong NOT voice?",
+        }) assertTrue(question, Engine.isNegative(new Question(question, Collections.emptyList()).getText()));
+        for (String question : new String[]{
+                "Which of these plays has the line \"To be, or not to be\"?",
+                "Which of these bands sang \"Californication\", \"Can't Stop\" and \"Otherside\"?",
+                "Which ability involves having at least three artifacts in play?",
+                "How many countries share a border with Russia? (Not including disputed territories)",
+                "How many rooms are there, not including the hallways?",
+                "In what year did Halley's Comet, which will not appear again until 2061, approach Earth?",
+                "Which of these is another name for the forget-me-not?",
+        }) assertFalse(question, Engine.isNegative(new Question(question, Collections.emptyList()).getText()));
+    }
+
+    @Test
+    public void negationIsOnlyRemovedFromNegativeQuestions() {
+        assertEquals("which of these is a planet", askedFor("Which of these is NOT  a planet?"));
+        assertEquals("which us president never married", askedFor("Which US president never married?"));
+    }
+
+    private static String askedFor(String question) {
+        String[] asked = new String[1];
+        new Engine(new Question(question, Arrays.asList("aa", "bb", "cc"))) {
+            @Override
+            String fetch(String searchUrl, String query) {
+                asked[0] = query;
+                return "";
+            }
+        }.search();
+        return asked[0];
     }
 
     @Test
