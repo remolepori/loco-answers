@@ -170,9 +170,13 @@ public class OCRFloating extends Overlay {
                 return Engine.NO_ANSWER;
             }
             lines = textReader.read(image);
+            Question question = Question.fromLines(lines, optionCount);
+            if (question == null) { // on a small screen the reader misses options like "6"
+                lines = textReader.read(Utils.enlarge(image));
+                question = Question.fromLines(lines, optionCount);
+            }
             publishProgress(65);
 
-            Question question = Question.fromLines(lines, optionCount);
             if (question == null) {
                 errorMessage = R.string.options_not_recognized;
                 return Engine.NO_ANSWER;

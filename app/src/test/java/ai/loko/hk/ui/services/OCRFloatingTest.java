@@ -33,6 +33,7 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.MotionEvent;
@@ -54,11 +55,15 @@ import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
 import org.robolectric.shadows.ShadowDisplay;
+import org.robolectric.shadows.ShadowPausedAsyncTask;
 import org.robolectric.shadows.ShadowWindowManagerImpl;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
+import ai.loko.hk.ui.answers.Engine;
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.ocr.ImageTextReader;
 import ai.loko.hk.ui.ocr.ImageTextReaderTest;
@@ -138,6 +143,48 @@ public class OCRFloatingTest {
                     .create().startCommand(0, 1).get();
         } finally {
             Points.Y2 = 0;
+        }
+    }
+
+    @Test
+    @Config(shadows = {ScreenshotterTest.FakeImage.class, FakeEngine.class})
+    public void readsALargerImageIfAnOptionIsMissing() {
+        List<Integer> widths = new ArrayList<>();
+        OCRFloating service = Robolectric.buildService(OCRFloating.class, new Intent()).create().get();
+        ReflectionHelpers.setField(service, "textReader", new TextReader() {
+            @Override
+            public boolean isReady() {
+                return true;
+            }
+
+            @Override
+            public List<String> read(Bitmap image) {
+                widths.add(image.getWidth());
+                return Arrays.asList(widths.size() == 1 ? "How many?|6|7".split("\\|") : "How many?|6|5|7".split("\\|"));
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
+        service.getAnswer.performClick();
+        ScreenshotterTest.FakeDisplay.draw();
+
+        assertEquals(Arrays.asList(widths.get(0), widths.get(0) * 3 / 2), widths);
+        assertEquals("5", service.options[1].getText());
+
+        service.getAnswer.performClick();
+        ScreenshotterTest.FakeDisplay.draw();
+        assertEquals(3, widths.size()); // once is enough if nothing is missing
+    }
+
+    /** Without the internet. */
+    @Implements(Engine.class)
+    public static class FakeEngine {
+        @Implementation
+        protected int search() {
+            return 1;
         }
     }
 

@@ -188,7 +188,7 @@ public class ScreenshotterTest {
         static Surface surface;
         static int width;
 
-        static void draw() {
+        public static void draw() {
             surface.unlockCanvasAndPost(surface.lockCanvas(null));
             shadowOf(Looper.getMainLooper()).idle();
         }
