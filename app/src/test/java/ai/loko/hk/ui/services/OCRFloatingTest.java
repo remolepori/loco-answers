@@ -108,6 +108,17 @@ public class OCRFloatingTest {
         assertEquals(100, startPlace(4, lastPlace)); // one line more
     }
 
+    /** The area for apps ends that much earlier, but the window counts from the edge of the screen. */
+    @Test
+    public void statusBarAndCameraTakeNoRoomFromTheWindow() {
+        Context app = RuntimeEnvironment.getApplication();
+        int apps = app.getResources().getDisplayMetrics().heightPixels;
+        shadowOf(((WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay()).setRealHeight(apps + 50);
+
+        int lastPlace = apps + 50 - start(3, 120).window.getMeasuredHeight();
+        assertEquals(lastPlace, startPlace(3, lastPlace));
+    }
+
     private static int startPlace(int optionCount, int bottomOfQuestion) {
         return ((WindowManager.LayoutParams) start(optionCount, bottomOfQuestion).window.getLayoutParams()).y;
     }

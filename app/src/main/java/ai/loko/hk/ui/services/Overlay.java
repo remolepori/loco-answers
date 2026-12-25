@@ -33,6 +33,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.graphics.PixelFormat;
+import android.graphics.Point;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
@@ -105,7 +106,9 @@ abstract class Overlay extends Service {
     /** Moves the window directly below this line of the screen, if there is enough room. */
     void moveBelow(int y) {
         window.measure(0, 0);
-        if (y + window.getMeasuredHeight() > getResources().getDisplayMetrics().heightPixels) return;
+        Point screen = new Point(); // with the status bar, which y includes too
+        windowManager.getDefaultDisplay().getRealSize(screen);
+        if (y + window.getMeasuredHeight() > screen.y) return;
         // Counts from the edge of the screen like a screenshot, not from the status bar.
         params.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
         params.y = y;
