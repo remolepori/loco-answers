@@ -40,11 +40,10 @@ class Score {
 
     private static final Set<String> FILL_WORDS = new HashSet<>(Arrays.asList(
             "the", "of", "a", "an", "?", "&", "and", ",", "in", "-", ""));
-    // From 2 to 12, larger numbers are mostly written with digits.
-    // shortcut: "0" and "1" have no word here, because "kein" and "ein" are mostly not numbers. So the app often
-    // misses them. If a quiz asks for them often, counting is not enough: "ein" before the right noun did not help.
+    /** From 2 to 12, larger numbers are mostly written with digits. */
     private static final String[] NUMBER_WORDS = {"zwei|two", "drei|three", "vier|four", "f\u00fcnf|five", "sechs|six",
             "sieben|seven", "acht|eight", "neun|nine", "zehn|ten", "elf|eleven", "zw\u00f6lf|twelve"};
+    private static final Pattern HOW_MANY = Pattern.compile("\\b(?:wie ?viele?|how many) (\\p{L}{3,})");
 
     final int[] values;
     /** One line per option for the user, e.g. "new(3) york(2) =(2)". */
@@ -52,11 +51,14 @@ class Score {
     /** An option like "A" is a word of every English text, so its hits say nothing. */
     private boolean uncountable;
 
-    Score(String text, List<String> options) {
-        int n = options.size();
+    /** @param question in lower case, like the text and the options */
+    Score(String text, String question, List<String> options) {
         // Without digits the words themselves are asked for: "What is French for four?"
-        boolean numbers = options.toString().matches(".*\\d.*");
-        if (numbers) text = unifyNumbers(text);
+        if (options.toString().matches(".*\\d.*")) {
+            options = Arrays.asList(unifyNumbers(String.join("\n", options)).split("\n"));
+            text = onlyNumbersOfNoun(unifyNumbers(text), question, options);
+        }
+        int n = options.size();
         values = new int[n];
         labels = new String[n];
         double[] wordHits = new double[n]; // the average word of an option
@@ -64,8 +66,7 @@ class Score {
         for (int i = 0; i < n; i++) {
             int words = 0;
             StringBuilder label = new StringBuilder();
-            String option = numbers ? unifyNumbers(options.get(i)) : options.get(i);
-            for (String word : option.split("\\s+")) {
+            for (String word : options.get(i).split("\\s+")) {
                 label.append(word);
                 if (!FILL_WORDS.contains(word)) {
                     int hits = count(word, text);
@@ -76,7 +77,7 @@ class Score {
                 label.append(' ');
             }
             labels[i] = label.toString();
-            values[i] = count(option, text);
+            values[i] = count(options.get(i), text);
             wordHits[i] /= Math.max(words, 1);
             uncountable |= words == 0;
         }
@@ -94,6 +95,26 @@ class Score {
         text = text.replaceAll("(?<=\\b\\d{1,3})['., ](?=\\d{3}\\b)", "");
         for (int i = 0; i < NUMBER_WORDS.length; i++) {
             text = text.replaceAll("\\b(" + NUMBER_WORDS[i] + ")\\b", Integer.toString(i + 2));
+        }
+        return text;
+    }
+
+    /**
+     * "How many humps?": only "two humps" says something about it, not every "two". There "no" and "a" are numbers, too.
+     *
+     * @return the whole text if it has none of the options there
+     */
+    private static String onlyNumbersOfNoun(String text, String question, List<String> options) {
+        Matcher howMany = HOW_MANY.matcher(question);
+        if (!howMany.find()) return text;
+        // "zwei H\u00f6rner" and "ein Horn", also "ein grosses Horn"
+        String noun = " (\\S+ )?" + howMany.group(1).replaceAll("(?<=.{3})(ies|e[nrs]?|n|s)$", "")
+                .replaceAll("[a\u00e4]", "[a\u00e4]").replaceAll("[o\u00f6]", "[o\u00f6]").replaceAll("[u\u00fc]", "[u\u00fc]");
+        String result = text.replaceAll("\\b(kein(e[mnrs]?)?|no|null|zero)(?=" + noun + ")", "0")
+                .replaceAll("\\b(ein(e[mnrs]?|s)?|an?|one)(?=" + noun + ")", "1")
+                .replaceAll("\\b\\d+\\b(?!" + noun + ")", "");
+        for (String option : options) {
+            if (count(option, result) > 0) return result;
         }
         return text;
     }

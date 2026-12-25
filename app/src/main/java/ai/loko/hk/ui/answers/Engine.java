@@ -87,7 +87,7 @@ public class Engine {
         for (String searchUrl : new String[]{Data.BASE_SEARCH_URL, Data.FALLBACK_SEARCH_ENGINE}) {
             try {
                 String page = Question.normalize(fetch(searchUrl, query));
-                Score score = new Score(page, question.getOptions());
+                Score score = new Score(page, question.getText(), question.getOptions());
                 labels = score.labels;
                 // Not after a tie: the numbers help the user more than the weaker second engine.
                 if (score.isUseful()) return score.best(negative);

@@ -248,12 +248,26 @@ public class EngineTest {
 
     @Test
     public void smallNumbersCountAsWordsToo() {
-        Engine engine = engine("acht beine, eight legs, 8 beine, sechs, achtung", "", "wie viele Beine?", "6", "8", "10");
+        Engine engine = engine("acht beine, eight legs, 8 beine, sechs, achtung", "", "was ist 2 mal 4?", "6", "8", "10");
         assertEquals(1, engine.search());
         assertArrayEquals(new String[]{"6(1) =(1)", "8(3) =(3)", "10(0) =(0)"}, engine.getLabels());
 
         // Here the words are the answers, and not two notations of one number.
         assertEquals(0, engine("four is quatre, four, 4", "", "what is french for four?", "Quatre", "Vier", "Sept").search());
+    }
+
+    @Test
+    public void onlyNumbersOfTheCountedNounCount() {
+        String page = "ein dromedar hat einen h\u00f6cker, nur ein kleiner h\u00f6cker, zwei arten, zwei tiere, 2 kamele";
+        Engine engine = engine(page, "", "Wie viele H\u00f6cker hat ein Dromedar?", "1", "2", "3");
+        assertEquals(0, engine.search());
+        assertArrayEquals(new String[]{"1(2) =(2)", "2(0) =(0)", "3(0) =(0)"}, engine.getLabels());
+
+        assertEquals(1, engine("two days, two weeks, three big humps", "", "How many humps?", "2", "3", "4").search());
+        assertEquals(1, engine("nur ein horn, 2 augen", "", "Wie viele H\u00f6rner hat ein Panzernashorn?", "2", "1", "3").search());
+        assertEquals(0, engine("no moons, keine monde, two planets", "", "How many moons does Mercury have?", "0", "1", "2").search());
+        // The noun is not there, so every number counts.
+        assertEquals(2, engine("3 or 3, but not 1", "", "How many wheels does it have?", "1", "2", "3").search());
     }
 
     @Test
