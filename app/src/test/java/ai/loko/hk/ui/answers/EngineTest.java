@@ -239,12 +239,11 @@ public class EngineTest {
         assertArrayEquals(new String[]{"canada(4) =(4)", "united(3) states(3) =(2)", "mexico(0) =(0)"}, engine.getLabels());
     }
 
-    /** Nobody writes the first name every time. One hit of one word alone is only chance. */
+    /** Nobody writes the first name every time. But one of four words is only chance. */
     @Test
     public void wordsCountIfNoOptionIsThereAsAWhole() {
-        String[] options = {"Dan Brown", "J.K. Rowling", "Stephen King"};
-        assertEquals(1, engine("rowling, says rowling", "", "who wrote it?", options).search());
-        assertEquals(Engine.NO_ANSWER, engine("brown dogs", "", "who wrote it?", options).search());
+        assertEquals(1, engine("says rowling", "", "who wrote it?", "Dan Brown", "J.K. Rowling", "Stephen King").search());
+        assertEquals(Engine.NO_ANSWER, engine("my dog", "", "which song?", "Where Is My Mind", "Rusty Cage", "Muse").search());
     }
 
     private static String repeat(String text, int times) {

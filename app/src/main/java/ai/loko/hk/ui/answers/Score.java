@@ -75,7 +75,7 @@ class Score {
         boolean onlyWords = allEqual(values); // whole options do not tell them apart
         for (int i = 0; i < n; i++) {
             // The mean of both, so that an option of two words gets no more points than one of one word.
-            values[i] = (int) (onlyWords ? wordHits[i] : Math.sqrt(values[i] * wordHits[i]));
+            values[i] = (int) Math.round(onlyWords ? wordHits[i] : Math.sqrt(values[i] * wordHits[i]));
             labels[i] += "=(" + values[i] + ")";
         }
     }
