@@ -52,7 +52,10 @@ public class Question {
         String normal = normalize(text);
         this.text = normal.endsWith("?") ? normal.substring(0, normal.length() - 1).trim() : normal;
         List<String> normalOptions = new ArrayList<>();
-        for (String option : options) normalOptions.add(normalize(option));
+        for (String option : options) {
+            // The text recognition reads a small "5" sometimes as "5 5".
+            normalOptions.add(normalize(option).replaceAll("^(\\d+) \\1$", "$1"));
+        }
         this.options = Collections.unmodifiableList(normalOptions);
     }
 

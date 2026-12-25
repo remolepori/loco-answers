@@ -74,6 +74,12 @@ public class QuestionTest {
         assertEquals(options, parse(3, "Which film?", " ", "A) The Lord of the Rings:", "The Return of the King", " ", "B) Gladiator", " ", "C) Avatar").getOptions());
     }
 
+    @Test
+    public void numberReadTwiceIsOneNumber() {
+        assertEquals(Arrays.asList("6", "5", "7"), parse(3, "How many players?", "6", "5 5", "C) 7 7").getOptions());
+        assertEquals(Arrays.asList("20 200", "5 55", "duran duran"), parse(3, "Which one?", "20 200", "5 55", "Duran Duran").getOptions());
+    }
+
     /** Lines from a real screen with rounded buttons. */
     @Test
     public void framesOfButtonsAreNotText() {
