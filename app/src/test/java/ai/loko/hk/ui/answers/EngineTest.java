@@ -294,30 +294,35 @@ public class EngineTest {
     }
 
     @Test
-    public void robotCheckIsNotAResult() throws IOException {
-        String url = serveOnce("202 Accepted", "select all squares containing a duck");
+    public void refusedSearchIsRepeatedOnce() throws IOException {
+        String[] refused = {"202 Accepted", "select all squares containing a duck"};
         Engine engine = new Engine(new Question("q", Arrays.asList("duck", "goose", "swan")));
+        assertEquals("a goose", engine.fetch(serve(refused, new String[]{"200 OK", "a goose"}), "q"));
+
+        // The check for robots is not a result.
+        String url = serve(refused, refused, new String[]{"200 OK", "a goose"});
         assertThrows(IOException.class, () -> engine.fetch(url, "q"));
     }
 
     @Test
     public void menuOfCountriesIsNotAResult() throws IOException {
-        String url = serveOnce("200 OK", "<select><option>Peru</option></select> Bogota is in Colombia");
+        String url = serve(new String[]{"200 OK", "<select><option>Peru</option></select> Bogota is in Colombia"});
         Engine engine = new Engine(new Question("q", Arrays.asList("peru", "colombia", "cuba")));
         assertEquals("Bogota is in Colombia", engine.fetch(url, "q"));
     }
 
-    /** A web server that answers one request. */
-    private static String serveOnce(String status, String page) throws IOException {
+    /** A web server with a status and a page for each request. */
+    private static String serve(String[]... answers) throws IOException {
         ServerSocket server = new ServerSocket(0);
         new Thread(() -> {
-            try (Socket client = server.accept()) {
-                client.getInputStream().read(new byte[4096]);
-                client.getOutputStream().write(("HTTP/1.1 " + status + "\r\nContent-Type: text/html\r\nContent-Length: "
-                        + page.length() + "\r\n\r\n" + page).getBytes());
-                server.close();
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+            for (String[] answer : answers) {
+                try (Socket client = server.accept()) {
+                    client.getInputStream().read(new byte[4096]);
+                    client.getOutputStream().write(("HTTP/1.1 " + answer[0] + "\r\nContent-Type: text/html\r\nContent-Length: "
+                            + answer[1].length() + "\r\n\r\n" + answer[1]).getBytes());
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
             }
         }).start();
         return "http://localhost:" + server.getLocalPort() + "/?q=";

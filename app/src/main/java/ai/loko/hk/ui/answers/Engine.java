@@ -28,6 +28,7 @@
 
 package ai.loko.hk.ui.answers;
 
+import android.os.SystemClock;
 import android.util.Log;
 
 import org.jsoup.Connection;
@@ -114,9 +115,14 @@ public class Engine {
     /** Overridden in tests. */
     String fetch(String searchUrl, String query) throws IOException {
         // A quiz question is open for about 10 seconds. Jsoup waits only half of its timeout for the first byte.
-        Connection.Response response = Jsoup.connect(searchUrl + URLEncoder.encode(query, "UTF-8") + "&num=20")
-                .userAgent(Data.USER_AGENT).timeout(5_000).execute();
-        // DuckDuckGo answers with 202 when it asks for a proof that we are not a robot.
+        Connection search = Jsoup.connect(searchUrl + URLEncoder.encode(query, "UTF-8") + "&num=20")
+                .userAgent(Data.USER_AGENT).timeout(5_000);
+        Connection.Response response = search.execute();
+        // DuckDuckGo answers with 202 when it asks for a proof that we are not a robot. The next search works again.
+        if (response.statusCode() == 202) {
+            SystemClock.sleep(1_000);
+            response = search.execute();
+        }
         if (response.statusCode() != 200) throw new IOException(response.statusCode() + " from " + searchUrl);
         Document page = response.parse();
         page.select("select").remove(); // a menu with all countries would count as hits
