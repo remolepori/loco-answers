@@ -279,6 +279,13 @@ public class EngineTest {
         assertArrayEquals(new String[]{"384400(3) km(5) =(3)", "400(0) km(5) =(0)", "200(1) km(5) =(2)"}, engine.getLabels());
     }
 
+    @Test
+    public void decimalNumbersStayWhole() {
+        assertEquals(1, engine("ein marathon: 42,195 km", "", "Wie lang ist ein Marathon?", "32", "42", "52").search());
+        String page = "8,1 prozent, 19 tage, 19 jahre";
+        assertEquals(1, engine(page, "", "Wie viel Prozent Mehrwertsteuer?", "7,7", "8,1", "19").search());
+    }
+
     private static String repeat(String text, int times) {
         return String.join("", Collections.nCopies(times, text));
     }

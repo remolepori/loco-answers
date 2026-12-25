@@ -55,8 +55,10 @@ class Score {
     Score(String text, String question, List<String> options) {
         // Without digits the words themselves are asked for: "What is French for four?"
         if (options.toString().matches(".*\\d.*")) {
-            options = Arrays.asList(unifyNumbers(String.join("\n", options)).split("\n", -1));
-            text = onlyNumbersOfNoun(unifyNumbers(text), question, options);
+            options = Arrays.asList(unifyNumbers(String.join("\n", options), true).split("\n", -1));
+            // If all options are small, "42,195 km" is a decimal number and counts for "42".
+            boolean thousands = options.toString().matches(".*\\d{4}.*");
+            text = onlyNumbersOfNoun(unifyNumbers(text, thousands), question, options);
         }
         int n = options.size();
         values = new int[n];
@@ -91,8 +93,8 @@ class Score {
     }
 
     /** The quiz writes "8" and "384'400", the pages also "acht", "384.400" and "384 400". */
-    private static String unifyNumbers(String text) {
-        text = text.replaceAll("(?<=\\b\\d{1,3})['., ](?=\\d{3}\\b)", "");
+    private static String unifyNumbers(String text, boolean thousands) {
+        if (thousands) text = text.replaceAll("(?<=\\b\\d{1,3})['., ](?=\\d{3}\\b)", "");
         for (int i = 0; i < NUMBER_WORDS.length; i++) {
             text = text.replaceAll("\\b(" + NUMBER_WORDS[i] + ")\\b", Integer.toString(i + 2));
         }
@@ -112,7 +114,7 @@ class Score {
                 .replaceAll("[a\u00e4]", "[a\u00e4]").replaceAll("[o\u00f6]", "[o\u00f6]").replaceAll("[u\u00fc]", "[u\u00fc]");
         String result = text.replaceAll("\\b(kein(e[mnrs]?)?|no|null|zero)(?=" + noun + ")", "0")
                 .replaceAll("\\b(ein(e[mnrs]?|s)?|an?|one)(?=" + noun + ")", "1")
-                .replaceAll("\\b\\d+\\b(?!" + noun + ")", "");
+                .replaceAll("\\b\\d++([.,]\\d++)?+(?!" + noun + ")", "");
         for (String option : options) {
             if (count(option, result) > 0) return result;
         }
