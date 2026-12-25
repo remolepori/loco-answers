@@ -80,6 +80,14 @@ public class QuestionTest {
         assertEquals(Arrays.asList("20 200", "5 55", "duran duran"), parse(3, "Which one?", "20 200", "5 55", "Duran Duran").getOptions());
     }
 
+    @Test
+    public void squareKilometersAreNotAQuestion() {
+        Question q = parse(3, "How large is Switzerland?", "35'410 km?", "41285 km\u00b2", "9 m?");
+        assertEquals("how large is switzerland", q.getText());
+        assertEquals(Arrays.asList("35'410 km\u00b2", "41285 km\u00b2", "9 m\u00b2"), q.getOptions());
+        assertEquals(Arrays.asList("who am?", "you?"), parse(2, "Which song?", "Who am?", "You?").getOptions());
+    }
+
     /** Lines from a real screen with rounded buttons. */
     @Test
     public void framesOfButtonsAreNotText() {

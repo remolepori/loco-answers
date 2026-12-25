@@ -53,8 +53,8 @@ public class Question {
         this.text = normal.endsWith("?") ? normal.substring(0, normal.length() - 1).trim() : normal;
         List<String> normalOptions = new ArrayList<>();
         for (String option : options) {
-            // The text recognition reads a small "5" sometimes as "5 5".
-            normalOptions.add(normalize(option).replaceAll("^(\\d+) \\1$", "$1"));
+            // The text recognition reads a small "5" sometimes as "5 5", and "km\u00b2" often as "km?".
+            normalOptions.add(normalize(option).replaceAll("^(\\d+) \\1$", "$1").replaceAll("\\b(k?m)\\?$", "$1\u00b2"));
         }
         this.options = Collections.unmodifiableList(normalOptions);
     }
