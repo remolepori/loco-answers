@@ -118,6 +118,7 @@ public class OCRFloating extends Overlay {
             optionCount = intent.getIntExtra(EXTRA_OPTION_COUNT, 3);
             runningOptionCount = optionCount;
             window.findViewById(R.id.rowD).setVisibility(optionCount == 4 ? View.VISIBLE : View.GONE);
+            moveBelow(area.bottom); // above it covers the question, and is read together with it
         }
         // A restart by the system would have no permission for screenshots.
         return START_NOT_STICKY;

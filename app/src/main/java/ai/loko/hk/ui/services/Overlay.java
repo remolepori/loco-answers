@@ -66,6 +66,7 @@ abstract class Overlay extends Service {
     private final int notificationId;
     private final String notificationText;
     private WindowManager windowManager;
+    private WindowManager.LayoutParams params;
 
     Overlay(int notificationId, String notificationText) {
         this.notificationId = notificationId;
@@ -85,7 +86,7 @@ abstract class Overlay extends Service {
                 window.findViewById(R.id.optionC),
                 window.findViewById(R.id.optionD)};
 
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+        params = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
@@ -97,12 +98,22 @@ abstract class Overlay extends Service {
         params.y = 100;
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         windowManager.addView(window, params);
-        moveWithTheFinger(params);
+        moveWithTheFinger();
         showNotification();
     }
 
+    /** Moves the window directly below this line of the screen, if there is enough room. */
+    void moveBelow(int y) {
+        window.measure(0, 0);
+        if (y + window.getMeasuredHeight() > getResources().getDisplayMetrics().heightPixels) return;
+        // Counts from the edge of the screen like a screenshot, not from the status bar.
+        params.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+        params.y = y;
+        windowManager.updateViewLayout(window, params);
+    }
+
     @SuppressLint("ClickableViewAccessibility")
-    private void moveWithTheFinger(WindowManager.LayoutParams params) {
+    private void moveWithTheFinger() {
         window.findViewById(R.id.head).setOnTouchListener(new View.OnTouchListener() {
             private int initialX, initialY;
             private float initialTouchX, initialTouchY;

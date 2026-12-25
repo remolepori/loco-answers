@@ -57,6 +57,7 @@ import java.util.Arrays;
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.ocr.ImageTextReader;
 import ai.loko.hk.ui.ocr.ImageTextReaderTest;
+import ai.loko.hk.ui.ocr.Points;
 import ai.loko.hk.ui.ocr.ScreenshotterTest;
 import ai.loko.hk.ui.ocr.TesseractImageTextReader;
 import ai.loko.hk.ui.ocr.TextReader;
@@ -89,6 +90,35 @@ public class OCRFloatingTest {
             service.destroy();
             assertEquals(0, OCRFloating.runningOptionCount);
             assertNull(ScreenshotterTest.FakeProjection.listener); // nobody watches the screen any more
+        }
+    }
+
+    /** The window is in the screenshot too. On the question it hides text, and its own text is read. */
+    @Test
+    public void startsBelowTheQuestionIfThereIsRoom() {
+        int screen = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().heightPixels;
+        Overlay service = start(3, 120);
+        WindowManager.LayoutParams place = (WindowManager.LayoutParams) service.window.getLayoutParams();
+        assertEquals(120, place.y);
+        assertTrue((place.flags & WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN) != 0); // or the status bar is added
+
+        int lastPlace = screen - service.window.getMeasuredHeight();
+        assertEquals(lastPlace, startPlace(3, lastPlace));
+        assertEquals(100, startPlace(3, lastPlace + 1));
+        assertEquals(100, startPlace(4, lastPlace)); // one line more
+    }
+
+    private static int startPlace(int optionCount, int bottomOfQuestion) {
+        return ((WindowManager.LayoutParams) start(optionCount, bottomOfQuestion).window.getLayoutParams()).y;
+    }
+
+    private static Overlay start(int optionCount, int bottomOfQuestion) {
+        Points.Y2 = bottomOfQuestion;
+        try {
+            return Robolectric.buildService(OCRFloating.class, new Intent().putExtra(OCRFloating.EXTRA_OPTION_COUNT, optionCount))
+                    .create().startCommand(0, 1).get();
+        } finally {
+            Points.Y2 = 0;
         }
     }
 
