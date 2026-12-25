@@ -246,6 +246,24 @@ public class EngineTest {
         assertEquals(Engine.NO_ANSWER, engine("my dog", "", "which song?", "Where Is My Mind", "Rusty Cage", "Muse").search());
     }
 
+    @Test
+    public void smallNumbersCountAsWordsToo() {
+        Engine engine = engine("acht beine, eight legs, 8 beine, sechs, achtung", "", "wie viele Beine?", "6", "8", "10");
+        assertEquals(1, engine.search());
+        assertArrayEquals(new String[]{"6(1) =(1)", "8(3) =(3)", "10(0) =(0)"}, engine.getLabels());
+
+        // Here the words are the answers, and not two notations of one number.
+        assertEquals(0, engine("four is quatre, four, 4", "", "what is french for four?", "Quatre", "Vier", "Sept").search());
+    }
+
+    @Test
+    public void largeNumbersCountInEveryNotation() {
+        String page = "384.400 km, 384 400 km, 384,400 km, 1.384.400 km, in 1998 200 km";
+        Engine engine = engine(page, "", "wie weit?", "384'400 km", "400 km", "200 km");
+        assertEquals(0, engine.search());
+        assertArrayEquals(new String[]{"384400(3) km(5) =(3)", "400(0) km(5) =(0)", "200(1) km(5) =(2)"}, engine.getLabels());
+    }
+
     private static String repeat(String text, int times) {
         return String.join("", Collections.nCopies(times, text));
     }

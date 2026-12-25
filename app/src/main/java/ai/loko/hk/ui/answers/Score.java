@@ -40,6 +40,11 @@ class Score {
 
     private static final Set<String> FILL_WORDS = new HashSet<>(Arrays.asList(
             "the", "of", "a", "an", "?", "&", "and", ",", "in", "-", ""));
+    // From 2 to 12, larger numbers are mostly written with digits.
+    // shortcut: "0" and "1" have no word here, because "kein" and "ein" are mostly not numbers. So the app often
+    // misses them. If a quiz asks for them often, counting is not enough: "ein" before the right noun did not help.
+    private static final String[] NUMBER_WORDS = {"zwei|two", "drei|three", "vier|four", "f\u00fcnf|five", "sechs|six",
+            "sieben|seven", "acht|eight", "neun|nine", "zehn|ten", "elf|eleven", "zw\u00f6lf|twelve"};
 
     final int[] values;
     /** One line per option for the user, e.g. "new(3) york(2) =(2)". */
@@ -49,6 +54,9 @@ class Score {
 
     Score(String text, List<String> options) {
         int n = options.size();
+        // Without digits the words themselves are asked for: "What is French for four?"
+        boolean numbers = options.toString().matches(".*\\d.*");
+        if (numbers) text = unifyNumbers(text);
         values = new int[n];
         labels = new String[n];
         double[] wordHits = new double[n]; // the average word of an option
@@ -56,7 +64,8 @@ class Score {
         for (int i = 0; i < n; i++) {
             int words = 0;
             StringBuilder label = new StringBuilder();
-            for (String word : options.get(i).split("\\s+")) {
+            String option = numbers ? unifyNumbers(options.get(i)) : options.get(i);
+            for (String word : option.split("\\s+")) {
                 label.append(word);
                 if (!FILL_WORDS.contains(word)) {
                     int hits = count(word, text);
@@ -67,7 +76,7 @@ class Score {
                 label.append(' ');
             }
             labels[i] = label.toString();
-            values[i] = count(options.get(i), text);
+            values[i] = count(option, text);
             wordHits[i] /= Math.max(words, 1);
             uncountable |= words == 0;
         }
@@ -78,6 +87,15 @@ class Score {
             values[i] = (int) Math.round(onlyWords ? wordHits[i] : Math.sqrt(values[i] * wordHits[i]));
             labels[i] += "=(" + values[i] + ")";
         }
+    }
+
+    /** The quiz writes "8" and "384'400", the pages also "acht", "384.400" and "384 400". */
+    private static String unifyNumbers(String text) {
+        text = text.replaceAll("(?<=\\b\\d{1,3})['., ](?=\\d{3}\\b)", "");
+        for (int i = 0; i < NUMBER_WORDS.length; i++) {
+            text = text.replaceAll("\\b(" + NUMBER_WORDS[i] + ")\\b", Integer.toString(i + 2));
+        }
+        return text;
     }
 
     /**
