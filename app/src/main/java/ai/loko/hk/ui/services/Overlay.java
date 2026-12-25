@@ -33,7 +33,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.graphics.PixelFormat;
-import android.graphics.Point;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
@@ -105,14 +105,15 @@ abstract class Overlay extends Service {
 
     /** Moves the window directly below this line of the screen, if there is enough room. */
     void moveBelow(int y) {
-        window.measure(0, 0);
-        Point screen = new Point(); // with the status bar, which y includes too
-        windowManager.getDefaultDisplay().getRealSize(screen);
-        if (y + window.getMeasuredHeight() > screen.y) return;
-        // Counts from the edge of the screen like a screenshot, not from the status bar.
-        params.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
-        params.y = y;
-        windowManager.updateViewLayout(window, params);
+        window.post(() -> { // only a window on the screen knows where the navigation bar begins
+            Rect room = new Rect();
+            window.getWindowVisibleDisplayFrame(room);
+            if (!window.isAttachedToWindow() || y + window.getHeight() > room.bottom) return;
+            // Counts from the edge of the screen like a screenshot, not from the status bar.
+            params.flags |= WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN;
+            params.y = y;
+            windowManager.updateViewLayout(window, params);
+        });
     }
 
     @SuppressLint("ClickableViewAccessibility")

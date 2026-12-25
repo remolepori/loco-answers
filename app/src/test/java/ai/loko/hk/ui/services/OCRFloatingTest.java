@@ -49,6 +49,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowDisplay;
 import org.robolectric.shadows.ShadowWindowManagerImpl;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -108,15 +109,17 @@ public class OCRFloatingTest {
         assertEquals(100, startPlace(4, lastPlace)); // one line more
     }
 
-    /** The area for apps ends that much earlier, but the window counts from the edge of the screen. */
+    /** The area for apps is smaller by the status bar, the whole screen is larger by the navigation bar. */
     @Test
-    public void statusBarAndCameraTakeNoRoomFromTheWindow() {
-        Context app = RuntimeEnvironment.getApplication();
-        int apps = app.getResources().getDisplayMetrics().heightPixels;
-        shadowOf(((WindowManager) app.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay()).setRealHeight(apps + 50);
+    public void usesTheRoomDownToTheNavigationBar() {
+        int apps = RuntimeEnvironment.getApplication().getResources().getDisplayMetrics().heightPixels;
+        ShadowDisplay display = shadowOf(ShadowDisplay.getDefaultDisplay());
+        display.setHeight(apps + 50);
+        display.setRealHeight(apps + 100);
 
-        int lastPlace = apps + 50 - start(3, 120).window.getMeasuredHeight();
+        int lastPlace = apps + 50 - start(3, 120).window.getHeight();
         assertEquals(lastPlace, startPlace(3, lastPlace));
+        assertEquals(100, startPlace(3, lastPlace + 1));
     }
 
     private static int startPlace(int optionCount, int bottomOfQuestion) {
