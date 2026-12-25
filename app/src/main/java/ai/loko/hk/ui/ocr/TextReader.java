@@ -38,6 +38,7 @@ public interface TextReader {
     /** @return false if the data for the text recognition is missing */
     boolean isReady();
 
+    /** An empty line is a gap between two texts. */
     List<String> read(Bitmap image);
 
     /** Waits for a running {@link #read}, so do not call it on the main thread. */

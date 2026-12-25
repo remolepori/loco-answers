@@ -29,6 +29,7 @@
 package ai.loko.hk.ui.model;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -64,14 +65,24 @@ public class Question {
                 .replaceAll("[\u2018-\u201b\u2039\u203a]", "'").replaceAll("[\u201c-\u201f\u00ab\u00bb<>]", "\"");
     }
 
-    /** @return null if the lines do not contain a question and all options */
+    /**
+     * @param lines from top to bottom, an empty line is a gap between two texts
+     * @return null if the lines do not contain a question and all options
+     */
     public static Question fromLines(List<String> lines, int optionCount) {
+        Question question = fromTexts(lines, optionCount);
+        if (question != null) return question;
+        // A long option takes two lines, so everything between two gaps belongs together.
+        return fromTexts(Arrays.asList(String.join("\n", lines).split("\n\\s*\n")), optionCount);
+    }
+
+    private static Question fromTexts(List<String> lines, int optionCount) {
         List<String> filled = new ArrayList<>();
         List<String> withoutLetters = new ArrayList<>();
         String letters = "";
         for (String line : lines) {
             // Only marks that stand alone, because "Who?" and "(500) Days of Summer" need theirs.
-            String text = line.trim().replaceAll("^(" + FRAME + "\\s+)+|(\\s+" + FRAME + ")+$", "");
+            String text = line.trim().replace('\n', ' ').replaceAll("^(" + FRAME + "\\s+)+|(\\s+" + FRAME + ")+$", "");
             if (text.isEmpty() || text.matches(FRAME)) continue;
             filled.add(text);
             Matcher letter = LETTER.matcher(text);

@@ -71,19 +71,20 @@ public class ImageTextReaderTest {
         MlKitContext.initializeIfNeeded(RuntimeEnvironment.getApplication()); // Android does it when the app starts
     }
 
+    /** With an empty line at every gap. */
     @Test
     public void linesComeFromTopToBottom() throws Exception {
         // The last block is the highest one, and two lines are side by side.
         FakeMlKit.answer = Tasks.forResult(new Text("", Arrays.asList(
-                block(line("Mars", 200, 60), line("Pluto", 0, 90)),
-                block(line("Venus", 0, 60)),
-                block(line("Which planet?", 0, 10)))));
+                block(line("Mars", 200, 80), line("Pluto", 0, 110)),
+                block(line("Venus", 0, 80)),
+                block(line("Which", 0, 10), line("planet?", 30, 35)))));
         ImageTextReader reader = new ImageTextReader();
-        assertEquals(Arrays.asList("Which planet?", "Venus", "Mars", "Pluto"), read(reader));
+        assertEquals(Arrays.asList("Which", "planet?", "", "Venus", "", "Mars", "", "Pluto"), read(reader));
 
         Data.FAST_MODE_FOR_OCR = true;
         try {
-            assertEquals(Arrays.asList("Mars", "Pluto", "Venus", "Which planet?"), read(reader));
+            assertEquals(Arrays.asList("Mars", "", "Pluto", "", "Venus", "", "Which", "planet?"), read(reader));
         } finally {
             Data.FAST_MODE_FOR_OCR = false;
         }

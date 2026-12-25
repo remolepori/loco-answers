@@ -76,8 +76,23 @@ public class ImageTextReader implements TextReader {
         }
 
         List<String> result = new ArrayList<>();
-        for (Text.Line line : lines) result.add(line.getText());
+        Rect above = null;
+        for (Text.Line line : lines) {
+            Rect box = line.getBoundingBox();
+            if (above != null && !isNextLine(above, box)) result.add("");
+            result.add(line.getText());
+            above = box;
+        }
         return result;
+    }
+
+    /**
+     * @return true if the box is directly below the other one and continues its text. In pictures of quiz apps such
+     * lines were up to 0.8 of their height apart, the lines of two buttons at least 1.9
+     */
+    private static boolean isNextLine(Rect above, Rect box) {
+        return box.left < above.right && above.left < box.right
+                && box.top > above.centerY() && box.top - above.bottom < box.height() * 1.25;
     }
 
     @Override

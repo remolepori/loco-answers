@@ -64,6 +64,16 @@ public class QuestionTest {
         assertEquals("the capital of france is", parse(3, "The capital of France", "is", "Paris", "London", "Berlin").getText());
     }
 
+    /** Where the reader sees a gap, there is an empty line. */
+    @Test
+    public void longOptionTakesTwoLines() {
+        List<String> options = Arrays.asList("the lord of the rings: the return of the king", "gladiator", "avatar");
+        Question q = parse(3, "Which film", "won 11 Oscars?", "", "The Lord of the Rings:", "The Return of the King", "", "Gladiator", "", "Avatar");
+        assertEquals("which film won 11 oscars", q.getText());
+        assertEquals(options, q.getOptions());
+        assertEquals(options, parse(3, "Which film?", " ", "A) The Lord of the Rings:", "The Return of the King", " ", "B) Gladiator", " ", "C) Avatar").getOptions());
+    }
+
     /** Lines from a real screen with rounded buttons. */
     @Test
     public void framesOfButtonsAreNotText() {
