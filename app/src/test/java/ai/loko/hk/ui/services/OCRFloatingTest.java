@@ -33,9 +33,13 @@ import android.app.Notification;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+
+import androidx.core.graphics.ColorUtils;
 
 import com.googlecode.tesseract.android.TessBaseAPI;
 
@@ -62,6 +66,7 @@ import ai.loko.hk.ui.ocr.Points;
 import ai.loko.hk.ui.ocr.ScreenshotterTest;
 import ai.loko.hk.ui.ocr.TesseractImageTextReader;
 import ai.loko.hk.ui.ocr.TextReader;
+import ai.loko.hk.ui.utils.Utils;
 import ui.R;
 
 import static org.junit.Assert.assertEquals;
@@ -134,6 +139,18 @@ public class OCRFloatingTest {
         } finally {
             Points.Y2 = 0;
         }
+    }
+
+    /** On every quiz app, so nothing may shine through the window. */
+    @Test
+    public void answerStandsOut() {
+        Overlay service = start(3, 0);
+        Utils.showAnswer(service.options, new String[]{"venus", "mars", "pluto"}, 1);
+        int background = ((ColorDrawable) service.window.findViewById(R.id.head).getBackground()).getColor();
+        assertEquals(255, Color.alpha(background));
+        // 4.5 is the least for people with weak eyes.
+        assertTrue(ColorUtils.calculateContrast(service.options[1].getCurrentTextColor(), background) >= 4.5);
+        assertEquals(Color.BLACK, service.options[0].getCurrentTextColor());
     }
 
     /** The notification about an error is the only way to the list of errors. */

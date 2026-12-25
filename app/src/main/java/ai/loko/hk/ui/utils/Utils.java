@@ -56,7 +56,7 @@ public class Utils {
     public static void showAnswer(TextView[] views, String[] labels, int answer) {
         for (int i = 0; i < labels.length; i++) {
             views[i].setText(labels[i]);
-            views[i].setTextColor(i == answer ? Color.RED : Color.BLACK);
+            views[i].setTextColor(i == answer ? 0xFFCC0000 : Color.BLACK); // Color.RED is too bright for a grey window
         }
     }
 
