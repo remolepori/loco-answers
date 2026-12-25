@@ -171,8 +171,8 @@ public class OCRFloating extends Overlay {
             }
             lines = textReader.read(image);
             Question question = Question.fromLines(lines, optionCount);
-            if (question == null) { // on a small screen the reader misses options like "6"
-                lines = textReader.read(Utils.enlarge(image));
+            if (question == null) { // on a small screen the reader misses options like "6", in color it reads "6 6"
+                lines = textReader.read(Utils.enlarge(Utils.convertToGrayscale(image)));
                 question = Question.fromLines(lines, optionCount);
             }
             publishProgress(65);
