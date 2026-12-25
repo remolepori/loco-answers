@@ -149,7 +149,9 @@ public class OCRFloatingTest {
     @Test
     @Config(shadows = {ScreenshotterTest.FakeImage.class, FakeEngine.class})
     public void readsALargerImageIfAnOptionIsMissing() {
-        List<Integer> widths = new ArrayList<>();
+        String missing = "How many?|6|7", complete = "How many?|6|0|7";
+        String[] texts = {missing, missing, complete, missing, complete, complete};
+        List<Bitmap> images = new ArrayList<>();
         OCRFloating service = Robolectric.buildService(OCRFloating.class, new Intent()).create().get();
         ReflectionHelpers.setField(service, "textReader", new TextReader() {
             @Override
@@ -159,8 +161,8 @@ public class OCRFloatingTest {
 
             @Override
             public List<String> read(Bitmap image) {
-                widths.add(image.getWidth());
-                return Arrays.asList(widths.size() == 1 ? "How many?|6|7".split("\\|") : "How many?|6|5|7".split("\\|"));
+                images.add(image);
+                return Arrays.asList(texts[images.size() - 1].split("\\|"));
             }
 
             @Override
@@ -168,15 +170,17 @@ public class OCRFloatingTest {
             }
         });
         ShadowPausedAsyncTask.overrideExecutor(Runnable::run);
-        service.getAnswer.performClick();
-        ScreenshotterTest.FakeDisplay.draw();
-
-        assertEquals(Arrays.asList(widths.get(0), widths.get(0) * 3 / 2), widths);
-        assertEquals("5", service.options[1].getText());
-
-        service.getAnswer.performClick();
-        ScreenshotterTest.FakeDisplay.draw();
-        assertEquals(3, widths.size()); // once is enough if nothing is missing
+        for (int read : new int[]{3, 5, 6}) { // only as often as necessary
+            service.getAnswer.performClick();
+            ScreenshotterTest.FakeDisplay.draw();
+            assertEquals(read, images.size());
+            assertEquals("0", service.options[1].getText());
+        }
+        int width = images.get(0).getWidth(), height = images.get(0).getHeight();
+        assertEquals(width * 3 / 2, images.get(1).getWidth());
+        assertEquals(height * 3 / 2, images.get(1).getHeight());
+        assertEquals(width * 3 / 2, images.get(2).getWidth());
+        assertEquals(height * 3 / 2 * 3 / 2, images.get(2).getHeight());
     }
 
     /** Without the internet. */

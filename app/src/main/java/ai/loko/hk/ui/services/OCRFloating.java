@@ -169,11 +169,14 @@ public class OCRFloating extends Overlay {
                 textReaderSettings = null; // open it again for the next question, the data may be there then
                 return Engine.NO_ANSWER;
             }
-            lines = textReader.read(image);
-            Question question = Question.fromLines(lines, optionCount);
-            if (question == null) { // on a small screen the reader misses options like "6", in color it reads "6 6"
-                lines = textReader.read(Utils.enlarge(Utils.convertToGrayscale(image)));
-                question = Question.fromLines(lines, optionCount);
+            Question question = read(image);
+            if (question == null) {
+                // On a small screen the reader misses options like "6", in color it reads "6 6".
+                Bitmap larger = Utils.enlarge(Utils.convertToGrayscale(image));
+                question = read(larger);
+                if (question == null) { // for the reader a round "0" is only a circle, but not if it is higher
+                    question = read(Bitmap.createScaledBitmap(larger, larger.getWidth(), larger.getHeight() * 3 / 2, true));
+                }
             }
             publishProgress(65);
 
@@ -186,6 +189,11 @@ public class OCRFloating extends Overlay {
             labels = engine.getLabels();
             errorMessage = R.string.no_answer_found;
             return answer;
+        }
+
+        private Question read(Bitmap image) {
+            lines = textReader.read(image);
+            return Question.fromLines(lines, optionCount);
         }
 
         @Override
