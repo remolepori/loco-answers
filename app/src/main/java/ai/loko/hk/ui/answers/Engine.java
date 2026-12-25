@@ -81,6 +81,7 @@ public class Engine {
     public int search() {
         boolean negative = isNegative(question.getText());
         String query = negative ? NEGATION.matcher(question.getText()).replaceAll("").trim() : question.getText();
+        query = query.replace("\"", ""); // a search for exactly these words finds nothing if one letter was misread
 
         for (String searchUrl : new String[]{Data.BASE_SEARCH_URL, Data.FALLBACK_SEARCH_ENGINE}) {
             try {

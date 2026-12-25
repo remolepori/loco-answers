@@ -162,6 +162,13 @@ public class EngineTest {
         assertEquals("wie heisst ein vogel, der nicht fliegen kann", askedFor("Wie heisst ein Vogel, der nicht fliegen kann?"));
     }
 
+    /** With them a search engine finds only exactly these words, and nothing if one letter was misread. */
+    @Test
+    public void searchesWithoutQuotes() {
+        assertEquals("wer sang i believe i can fly", askedFor("Wer sang \u00abI Believe I Can Fly\u00bb?"));
+        assertEquals("who sang it's my life", askedFor("Who sang \"It's My Life\"?"));
+    }
+
     private static String askedFor(String question) {
         String[] asked = new String[1];
         new Engine(new Question(question, Arrays.asList("aa", "bb", "cc"))) {
