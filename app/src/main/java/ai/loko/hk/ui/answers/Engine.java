@@ -48,19 +48,26 @@ public class Engine {
     public static final int NO_ANSWER = -1;
 
     private static final Pattern NEGATION = Pattern.compile(
-            "\\s*(?<![\\w-])(not|never|none|cannot|\\w+n't|except|(?<!at )least|incorrect(ly)?)(?![\\w-])");
+            "\\s*(?<![\\w-])(not|never|none|cannot|\\w+n't|except|(?<!at )least|incorrect(ly)?"
+                    + "|nicht|nie(mals)?|kein(e[mnrs]?|s)?)(?![\\w-])");
     /** "Never Say Never" or "... a person who does not eat meat": such a negation does not ask for the odd one out. */
     private static final Pattern TITLE_OR_DESCRIPTION = Pattern.compile(
             "\"[^\"]*\"|(?<!\\w)'.*?'(?!\\w)|(?<=\\w )(that|who)\\b.*");
     /**
      * "which is not ...", but not "... (not including ...)".
-     * Checked with 6822 questions of opentdb.com and the-trivia-api.com.
+     * Checked with 6822 questions of opentdb.com and the-trivia-api.com, and 5538 German ones of quizworld.de.
      */
     private static final Pattern ABOUT_THE_OPTIONS = Pattern.compile(
             "\\b((of|among) (these|those|them)|the following)\\b"
                     + "|\\b(is|are|was|were|do|does|did)\\b[^,(]* not\\b"
                     + "|\\b(is|are|was|were|does|did|has|have|had)n't\\b"
-                    + "|(\\b(was|were|has|have|had)|'s) (not|never)\\b");
+                    + "|(\\b(was|were|has|have|had)|'s) (not|never)\\b"
+                    + "|\\b(welche[mnrs]?|was|we[mnr]|wo|wann)\\b[^,:?]*"
+                    + " (nicht(?! nur| fehlen| wegzudenken)|nie(mals)?|kein(e[mnrs]?|s)?)(?![\\w-])");
+    /** "Welches Land hat keine Armee?": the web names exactly the exception that the question asks for. */
+    private static final Pattern KNOWN_EXCEPTION = Pattern.compile(
+            "(\\b(hat|haben|hatten?)\\b[^.]* kein|\\b(kann|k\u00f6nnen|konnten?)\\b[^.]* nicht"
+                    + "|\\b(einzig\\w*|mehr|sondern)\\b)[^.]*$");
 
     private final Question question;
     private String[] labels;
@@ -94,7 +101,8 @@ public class Engine {
     /** @return true if the option with the fewest hits fits best */
     static boolean isNegative(String question) {
         String asked = TITLE_OR_DESCRIPTION.matcher(question).replaceAll(" ");
-        return ABOUT_THE_OPTIONS.matcher(asked).find() && NEGATION.matcher(asked).find();
+        return ABOUT_THE_OPTIONS.matcher(asked).find() && NEGATION.matcher(asked).find()
+                && !KNOWN_EXCEPTION.matcher(asked).find();
     }
 
     /** @return one line per option with its hits */

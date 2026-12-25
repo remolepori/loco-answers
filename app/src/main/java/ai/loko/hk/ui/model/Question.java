@@ -55,10 +55,13 @@ public class Question {
         this.options = Collections.unmodifiableList(normalOptions);
     }
 
-    /** Lower case, single spaces, straight quotes: one page writes "Schindler's", the next one a curly apostrophe. */
+    /**
+     * Lower case, single spaces, straight quotes, "ss": one page writes "Schindler's" and "Strauss", the next one
+     * a curly apostrophe and "Strau\u00df". The text recognition often reads the quote "\u00ab" as "<".
+     */
     public static String normalize(String text) {
-        return text.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ")
-                .replaceAll("[\u2018\u2019]", "'").replaceAll("[\u201c\u201d]", "\"");
+        return text.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").replace("\u00df", "ss")
+                .replaceAll("[\u2018-\u201b\u2039\u203a]", "'").replaceAll("[\u201c-\u201f\u00ab\u00bb<>]", "\"");
     }
 
     /** @return null if the lines do not contain a question and all options */

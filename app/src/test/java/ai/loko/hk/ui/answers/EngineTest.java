@@ -120,9 +120,46 @@ public class EngineTest {
     }
 
     @Test
+    public void germanNegativeQuestionsAreRecognized() {
+        for (String question : new String[]{
+                "Welches Land grenzt nicht an die Schweiz?",
+                "Welches Tier ist KEIN S\u00e4ugetier?",
+                "Welcher dieser Schauspieler spielte nie James Bond?",
+                "In welcher dieser St\u00e4dte gibt es kein Disneyland?",
+                "Mit wem war Elizabeth Taylor NICHT verheiratet?",
+                "Die Beatles waren zu viert. Wer geh\u00f6rte nicht dazu?",
+                "In welcher Kategorie erhielt \u00abTitanic\u00bb (1997) keinen Oscar?",
+                "Die Eltern haben drei Kinder. Welches ist KEINES davon?",
+                "Der Bund hat mehr als 20 Kantone. Welche Stadt ist nicht dabei?",
+        }) assertTrue(question, Engine.isNegative(new Question(question, Collections.emptyList()).getText()));
+        for (String question : new String[]{
+                "Wer war der Mann, der nie lachte?",
+                "Wer sagte: Das Leben ist nicht fair?",
+                "Wer spielte Batman im Kino (nicht im Fernsehen)?",
+                "Wer sang \u00abIch will nicht nach Berlin\u00bb?",
+                "Wer spielte in \u201eSag niemals nie\u201c mit?",
+                "Wer spielte in <Sag niemals nie\u00bb mit?", // as the text recognition reads it
+                "Welches Land hat keine Armee?",
+                "Welcher Vogel kann nicht fliegen?",
+                "Der Fernseher l\u00e4uft nicht. Was ist kaputt?",
+                "Was ist erlaubt? Du darfst nicht l\u00fcgen.",
+                "Welcher Himmelsk\u00f6rper ist seit 2006 kein Planet mehr?",
+                "Welcher Planet ist als einziger nicht nach einem Gott benannt?",
+                "Wer war kein Maler, sondern Bildhauer?",
+                "Wer malte nicht nur die Mona Lisa?",
+                "Welche Zutat darf im Fondue nicht fehlen?",
+                "Was ist aus dem Alltag nicht wegzudenken?",
+                "Wie viele Kantone haben keinen See?",
+                "Warum schwimmt Eisen nicht?",
+        }) assertFalse(question, Engine.isNegative(new Question(question, Collections.emptyList()).getText()));
+    }
+
+    @Test
     public void negationIsOnlyRemovedFromNegativeQuestions() {
         assertEquals("which of these is a planet", askedFor("Which of these is NOT  a planet?"));
         assertEquals("which us president never married", askedFor("Which US president never married?"));
+        assertEquals("welches tier ist s\u00e4ugetier", askedFor("Welches Tier ist KEIN S\u00e4ugetier?"));
+        assertEquals("wie heisst ein vogel, der nicht fliegen kann", askedFor("Wie heisst ein Vogel, der nicht fliegen kann?"));
     }
 
     private static String askedFor(String question) {
@@ -230,6 +267,15 @@ public class EngineTest {
         assertEquals(0, engine(straight, "", "best film?", curly, "Alien", "Jaws").search());
         assertEquals("who sang \"it's\" and 'no'", new Question("Who sang \u201cIt\u2019s\u201d and \u2018No\u2019?",
                 Collections.emptyList()).getText());
+        for (String german : new String[]{"\u201eTell\u201c?", "\u00abTell\u00bb?", "<Tell\u00bb?"}) {
+            assertEquals("\"tell\"", new Question(german, Collections.emptyList()).getText());
+        }
+    }
+
+    /** A Swiss quiz writes "Strauss", most pages write a sharp s. Without hits it would be the odd one out. */
+    @Test
+    public void swissSpellingEqualsTheGermanOne() {
+        assertEquals(1, engine("Strau\u00df, Storch", "", "Welcher Vogel ist kein Zugvogel?", "Strauss", "Adler", "Storch").search());
     }
 
     @Test
