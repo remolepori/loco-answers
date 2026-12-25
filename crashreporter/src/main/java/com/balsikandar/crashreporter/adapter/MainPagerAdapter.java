@@ -34,7 +34,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentPagerAdapter;
 
 import com.balsikandar.crashreporter.ui.CrashLogFragment;
-import com.balsikandar.crashreporter.ui.ExceptionLogFragment;
+import com.balsikandar.crashreporter.utils.Constants;
 
 /**
  * Created by bali on 11/08/17.
@@ -42,8 +42,6 @@ import com.balsikandar.crashreporter.ui.ExceptionLogFragment;
 
 public class MainPagerAdapter extends FragmentPagerAdapter {
 
-    private CrashLogFragment crashLogFragment;
-    private ExceptionLogFragment exceptionLogFragment;
     private String[] titles;
 
     public MainPagerAdapter(FragmentManager fm, String[] titles) {
@@ -53,13 +51,7 @@ public class MainPagerAdapter extends FragmentPagerAdapter {
 
     @Override
     public Fragment getItem(int position) {
-        if (position == 0) {
-            return crashLogFragment = new CrashLogFragment();
-        } else if (position == 1) {
-            return exceptionLogFragment = new ExceptionLogFragment();
-        } else {
-            return new CrashLogFragment();
-        }
+        return CrashLogFragment.newInstance(position == 0 ? Constants.CRASH_SUFFIX : Constants.EXCEPTION_SUFFIX);
     }
 
     @Override
@@ -70,10 +62,5 @@ public class MainPagerAdapter extends FragmentPagerAdapter {
     @Override
     public CharSequence getPageTitle(int position) {
         return titles[position];
-    }
-
-    public void clearLogs() {
-        crashLogFragment.clearLog();
-        exceptionLogFragment.clearLog();
     }
 }

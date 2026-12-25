@@ -28,114 +28,129 @@
 
 package ai.loko.hk.ui.ocr;
 
-import android.annotation.TargetApi;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.PixelFormat;
+import android.graphics.Point;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
-import android.os.Build;
-import android.util.Log;
-
-import java.nio.Buffer;
+import android.os.SystemClock;
+import android.view.WindowManager;
 
 import ai.loko.hk.ui.utils.Logger;
 
-
-@TargetApi(Build.VERSION_CODES.LOLLIPOP)
+/**
+ * Takes screenshots until {@link #close()}. It keeps one projection open for all of them, because
+ * Android 14 accepts a permission only once, and only within five minutes.
+ */
 public class Screenshotter implements ImageReader.OnImageAvailableListener {
 
-    private static final String TAG = "Screenshotter";
-    private Screenshotter mInstance;
-    private Context context;
+    private final Context context;
+    private final ScreenshotCallback callback;
     private VirtualDisplay virtualDisplay;
-    private int width;
-    private int height;
-    private ScreenshotCallback cb;
-    private ImageReader mImageReader;
-    private MediaProjection mMediaProjection;
-
-    public Screenshotter(Context context) {
-        this.context = context;
-    }
-
-    /**
-     * Take screenshot.
-     *
-     * @param cb the cb
-     */
-    public void takeScreenshot(final ScreenshotCallback cb) {
-        this.cb = cb;
-        mImageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 1);
-        if (mMediaProjection == null) {
-            mMediaProjection = MediaProjectionHelper.getMediaProjection(context);
-            if (mMediaProjection == null) {
-                Log.e(TAG, "MediaProjection null. Cannot take the screenshot.");
+    private ImageReader imageReader;
+    private MediaProjection mediaProjection;
+    private long openedAt;
+    private boolean maybeEnded;
+    /** The user, the lock screen or another app can end the projection at any time. */
+    private final MediaProjection.Callback endListener = new MediaProjection.Callback() {
+        @Override
+        public void onStop() {
+            // Up to Android 14 a new projection also hears about the end of the one it replaces.
+            if (SystemClock.elapsedRealtime() - openedAt < 2_000) {
+                maybeEnded = true; // it was our own end if no image arrives
+                return;
             }
+            boolean waiting = imageReader != null;
+            close();
+            if (waiting) callback.onScreenshot(null);
         }
-        try {
-            virtualDisplay = mMediaProjection.createVirtualDisplay(
-                    "Screenshotter",
-                    width, height, 50,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                    mImageReader.getSurface(),
-                    null,
-                    null);
-            mImageReader.setOnImageAvailableListener(Screenshotter.this, null);
-        } catch (Exception e) {
-            e.printStackTrace();
-            Logger.logException(e);
-        }
+    };
 
+    public Screenshotter(Context context, ScreenshotCallback callback) {
+        this.context = context;
+        this.callback = callback;
+        try {
+            open();
+        } catch (Exception e) {
+            close(); // the first screenshot tries it again and reports the error
+        }
     }
 
-    /**
-     * Set the size of the screenshot to be taken
-     *
-     * @param width  width of the requested bitmap
-     * @param height height of the request bitmap
-     * @return the singleton instance
-     */
-    public Screenshotter setSize(int width, int height) {
-        this.width = width;
-        this.height = height;
-        return this;
+    private void open() {
+        mediaProjection = MediaProjectionHelper.getMediaProjection(context);
+        openedAt = SystemClock.elapsedRealtime();
+        maybeEnded = false;
+        mediaProjection.registerCallback(endListener, null);
+        virtualDisplay = mediaProjection.createVirtualDisplay(
+                "Screenshotter",
+                1, 1, 50,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                null,
+                null,
+                null);
+    }
+
+    /** Takes one screenshot in the full resolution of the screen, like a screenshot of the system. */
+    public void takeScreenshot() {
+        if (imageReader != null && maybeEnded) close();
+        closeImage(); // the last screenshot may never have arrived
+        try {
+            // shortcut: if somebody ended the projection, Android 14 asks the user again and this
+            // screenshot is lost, ask in an activity before if that happens often.
+            if (virtualDisplay == null) open();
+            Point size = new Point();
+            ((WindowManager) context.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealSize(size);
+            imageReader = ImageReader.newInstance(size.x, size.y, PixelFormat.RGBA_8888, 1);
+            imageReader.setOnImageAvailableListener(this, null);
+            virtualDisplay.resize(size.x, size.y, 50);
+            virtualDisplay.setSurface(imageReader.getSurface());
+        } catch (Exception e) {
+            Logger.logException(e);
+            close();
+            callback.onScreenshot(null);
+        }
     }
 
     @Override
     public void onImageAvailable(ImageReader reader) {
+        if (reader != imageReader) return; // a late image of a finished screenshot
         Image image = reader.acquireLatestImage();
-        if (image == null) {
-            Log.d(TAG, "onImageAvailable: image is null");
-            return;
-        }
+        if (image == null) return;
 
-        final Image.Plane[] planes = image.getPlanes();
-        final Buffer buffer = planes[0].getBuffer().rewind();
-        int pixelStride = planes[0].getPixelStride();
-        int rowStride = planes[0].getRowStride();
-        int rowPadding = rowStride - pixelStride * width;
-        Bitmap bitmap = Bitmap.createBitmap(width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888);
-        bitmap.copyPixelsFromBuffer(buffer);
-        tearDown();
+        Image.Plane plane = image.getPlanes()[0];
+        // The rows of the buffer can be longer than the image.
+        Bitmap bitmap = Bitmap.createBitmap(plane.getRowStride() / plane.getPixelStride(), image.getHeight(), Bitmap.Config.ARGB_8888);
+        bitmap.copyPixelsFromBuffer(plane.getBuffer().rewind());
         image.close();
-        cb.onScreenshot(bitmap);
+        closeImage();
+        maybeEnded = false;
+        callback.onScreenshot(bitmap);
     }
 
-    private void tearDown() {
-        virtualDisplay.release();
-        if (mMediaProjection != null) mMediaProjection.stop();
-        mMediaProjection = null;
-        mImageReader = null;
+    private void closeImage() {
+        if (imageReader == null) return;
+        if (virtualDisplay != null) virtualDisplay.setSurface(null);
+        imageReader.close();
+        imageReader = null;
     }
 
-    /**
-     * The interface Screenshot callback.
-     */
+    public void close() {
+        closeImage();
+        if (virtualDisplay != null) virtualDisplay.release();
+        if (mediaProjection != null) {
+            mediaProjection.unregisterCallback(endListener);
+            mediaProjection.stop();
+        }
+        virtualDisplay = null;
+        mediaProjection = null;
+    }
+
     public interface ScreenshotCallback {
+        /** @param bitmap null if the screenshot failed */
         void onScreenshot(Bitmap bitmap);
     }
 }

@@ -30,82 +30,45 @@ package ai.loko.hk.ui.utils;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
-import android.util.Log;
+import android.graphics.Rect;
+import android.text.TextUtils;
+import android.widget.TextView;
 
-import androidx.annotation.Nullable;
-
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
 import java.io.IOException;
-import java.util.ArrayList;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.Writer;
 import java.util.Arrays;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-import ai.loko.hk.ui.constants.Constant;
-import ai.loko.hk.ui.data.Data;
+import java.util.List;
 
 public class Utils {
 
+    static final int MAX_LOG_FILES = 50;
 
-    public static String getSimplifiedString(String text, @Nullable String optionalRemoveWord) {
-        String[] split = text.split(" ");
-        ArrayList<String> list = new ArrayList<>(Arrays.asList(split));
-        list.removeAll(Data.removeWords);
-
-        if (optionalRemoveWord != null) {
-            String x[] = optionalRemoveWord.split(" ");
-            ArrayList<String> x2 = new ArrayList<>(Arrays.asList(x));
-            list.removeAll(x2);
+    /** Shows one label per option and marks the answer red. Without an answer (-1) nothing is marked. */
+    public static void showAnswer(TextView[] views, String[] labels, int answer) {
+        for (int i = 0; i < labels.length; i++) {
+            views[i].setText(labels[i]);
+            views[i].setTextColor(i == answer ? 0xFFCC0000 : Color.BLACK); // Color.RED is too bright for a grey window
         }
-
-        StringBuilder stringBuilder = new StringBuilder();
-        for (String s : list) {
-            stringBuilder.append(s).append(" ");
-        }
-        return stringBuilder.toString();
     }
 
-    public static ArrayList<String> stringToArrayList(String text) {
-        String split[] = text.split(" ");
-        return new ArrayList<>(Arrays.asList(split));
+    /** Cuts out the area, or returns the whole image if the area is empty or outside of it. */
+    public static Bitmap crop(Bitmap image, Rect area) {
+        Rect visible = new Rect(0, 0, image.getWidth(), image.getHeight());
+        if (!visible.intersect(area)) return image;
+        return Bitmap.createBitmap(image, visible.left, visible.top, visible.width(), visible.height());
     }
 
-    public static ArrayList<String> getSimplifiedQuestion(String question) {
-        String splitQuestion[] = question.split(" ");
-        ArrayList<String> simplifiedQuestion = new ArrayList<>(Arrays.asList(splitQuestion));
-        simplifiedQuestion.removeAll(Data.removeWords);
-        return simplifiedQuestion;
-    }
-
-    public static ArrayList<String> getSimplifiedQuestion(String question, int a) {
-        String splitQuestion[] = question.split(" ");
-        ArrayList<String> simplifiedQuestion = new ArrayList<>(Arrays.asList(splitQuestion));
-        simplifiedQuestion.removeAll(Data.removeNegativeWords);
-        return simplifiedQuestion;
-    }
-
-
-    public static int count(String subString, String string) {
-        int cnt = 0;
-        Pattern p = Pattern.compile("\\b" + Pattern.quote(subString) + "\\b");
-        Matcher m = p.matcher(string);
-        while (m.find())
-            cnt++;
-        return cnt;
-    }
-
-    public static int count2(String subString, String string) {
-        int cnt = 0;
-        Pattern p = Pattern.compile(Pattern.quote(subString));
-        Matcher m = p.matcher(string);
-        while (m.find())
-            cnt++;
-        return cnt;
+    public static Bitmap enlarge(Bitmap image) {
+        return Bitmap.createScaledBitmap(image, image.getWidth() * 3 / 2, image.getHeight() * 3 / 2, true);
     }
 
     public static Bitmap convertToGrayscale(Bitmap bmpOriginal) {
@@ -126,40 +89,36 @@ public class Utils {
         return bmpGrayscale;
     }
 
-    public static void  writeToStorage(Bitmap bmp) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        File picFile = new File(Constant.PATH, "SCR_" + Long.toString(System.currentTimeMillis()) + ".jpg");
-        bmp.compress(Bitmap.CompressFormat.JPEG, 60, bytes);
+    /** Saves the whole stream, or leaves the file as it was if the stream breaks off. */
+    public static void saveAtomically(InputStream in, File file) throws IOException {
+        File partial = new File(file.getPath() + ".tmp");
+        partial.getParentFile().mkdirs();
         try {
-            picFile.createNewFile();
-            FileOutputStream outputStream = new FileOutputStream(picFile);
-            outputStream.write(bytes.toByteArray());
-            outputStream.close();
-        } catch (IOException e) {
-            Logger.logException(e);
-        }
-    }
-
-    public static void writeToStorage(String[] questionAndOption) {
-        File picFile = new File(Constant.PATH, "QaOption_" + Long.toString(System.currentTimeMillis()) + ".txt");
-        StringBuilder value = new StringBuilder();
-        if (questionAndOption.length == 5) {
-            value.append(questionAndOption[4]);
-        } else {
-            value.append("ERROR: ");
-            for (String s : questionAndOption) {
-                value.append(s).append("\n");
+            try (OutputStream out = new FileOutputStream(partial)) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
             }
+            if (!partial.renameTo(file)) throw new IOException("Cannot save " + file);
+        } finally {
+            partial.delete(); // already gone if everything worked
         }
-        try {
-            picFile.createNewFile();
-            FileOutputStream outputStream = new FileOutputStream(picFile);
-            outputStream.write(value.toString().getBytes());
-            outputStream.close();
+    }
+
+    /** Saves what the text recognition has seen, to find errors. Only the newest files are kept. */
+    public static void writeLog(File dir, Bitmap image, List<String> lines) {
+        String name = Long.toString(System.currentTimeMillis());
+        try (OutputStream picture = new FileOutputStream(new File(dir, name + ".jpg"));
+             Writer text = new FileWriter(new File(dir, name + ".txt"))) {
+            image.compress(Bitmap.CompressFormat.JPEG, 60, picture);
+            text.write(TextUtils.join("\n", lines));
         } catch (IOException e) {
             Logger.logException(e);
         }
 
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        Arrays.sort(files); // the names start with the time
+        for (int i = 0; i < files.length - MAX_LOG_FILES; i++) files[i].delete();
     }
-    //public static String getDataUrl()
 }

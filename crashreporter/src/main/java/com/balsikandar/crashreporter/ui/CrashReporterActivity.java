@@ -28,7 +28,6 @@
 
 package com.balsikandar.crashreporter.ui;
 
-import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.os.Bundle;
 import com.google.android.material.tabs.TabLayout;
@@ -37,24 +36,17 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.viewpager.widget.ViewPager;
 
-import android.text.TextUtils;
 import android.view.Menu;
 import android.view.MenuItem;
 
-import com.balsikandar.crashreporter.CrashReporter;
 import com.balsikandar.crashreporter.R;
 import com.balsikandar.crashreporter.adapter.MainPagerAdapter;
 import com.balsikandar.crashreporter.utils.Constants;
 import com.balsikandar.crashreporter.utils.CrashUtil;
 import com.balsikandar.crashreporter.utils.FileUtils;
-import com.balsikandar.crashreporter.utils.SimplePageChangeListener;
 
-import java.io.File;
 
 public class CrashReporterActivity extends AppCompatActivity {
-
-    private MainPagerAdapter mainPagerAdapter;
-    private int selectedTabPosition = 0;
 
     //region activity callbacks
     @Override
@@ -94,43 +86,16 @@ public class CrashReporterActivity extends AppCompatActivity {
     //endregion
 
     private void clearCrashLog() {
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                String crashReportPath = TextUtils.isEmpty(CrashReporter.getCrashReportPath()) ?
-                        CrashUtil.getDefaultPath() : CrashReporter.getCrashReportPath();
-
-                File[] logs = new File(crashReportPath).listFiles();
-                for (File file : logs) {
-                    FileUtils.delete(file);
-                }
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        mainPagerAdapter.clearLogs();
-                    }
-                });
-            }
+        new Thread(() -> {
+            FileUtils.delete(CrashUtil.getDefaultPath());
+            runOnUiThread(this::recreate);
         }).start();
     }
 
     private void setupViewPager(ViewPager viewPager) {
         String[] titles = {getString(R.string.crashes), getString(R.string.exceptions)};
-        mainPagerAdapter = new MainPagerAdapter(getSupportFragmentManager(), titles);
-        viewPager.setAdapter(mainPagerAdapter);
-
-        viewPager.addOnPageChangeListener(new SimplePageChangeListener() {
-            @Override
-            public void onPageSelected(int position) {
-                selectedTabPosition = position;
-            }
-        });
-
-        Intent intent = getIntent();
-        if (intent != null && !intent.getBooleanExtra(Constants.LANDING, false)) {
-            selectedTabPosition = 1;
-        }
-        viewPager.setCurrentItem(selectedTabPosition);
+        viewPager.setAdapter(new MainPagerAdapter(getSupportFragmentManager(), titles));
+        viewPager.setCurrentItem(getIntent().getBooleanExtra(Constants.LANDING, false) ? 0 : 1);
     }
 
     private String getApplicationName() {

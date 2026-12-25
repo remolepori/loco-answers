@@ -29,15 +29,12 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
     <PreferenceCategory android:title="Search Engine"></PreferenceCategory>
-    <!--Note this this list preference value will be ignored by Trivia Hack 2.0
-        because i think google search engine is best for our services .
-        as search engine does not allow bot search google is some time flexibly due to his high usage    -->
     <ListPreference
-        android:defaultValue="https://www.google.com/search?q="
+        android:defaultValue="https://html.duckduckgo.com/html/?q="
         android:entries="@array/list_preference_search_engine"
         android:entryValues="@array/list_preference_url_list"
         android:key="@string/search_engine_key"
-        android:summary="Choose Search Engine(List is sorted by usability)"
+        android:summary="%s"
         android:title="Search Engine" />
     <SwitchPreference
         android:defaultValue="false"
@@ -45,7 +42,7 @@
         android:summary="Set full qualified url in below box "
         android:title="Custom Search Engine" />
     <EditTextPreference
-        android:defaultValue="https://www.google.com/search?q="
+        android:defaultValue="https://html.duckduckgo.com/html/?q="
         android:dependency="@string/custom_search_engine"
         android:key="@string/custom_search_engine_url"
         android:selectAllOnFocus="true"
@@ -66,7 +63,7 @@
         android:entries="@array/ocr_traning_data_entries"
         android:entryValues="@array/ocr_traning_data_entries_values"
         android:key="@string/tess_training_data_source"
-        android:summary="Fast/Best/Standard"
+        android:summary="%s"
         android:title="Select Tesseract Data type" />
 
     <ListPreference
@@ -75,7 +72,7 @@
         android:entries="@array/ocr_engine_lanuage"
         android:entryValues="@array/ocr_engine_language_value"
         android:key="@string/language_for_tesseract"
-        android:summary="@string/language"
+        android:summary="%s"
         android:title="@string/tess_language_title" />
 
 
@@ -101,7 +98,7 @@
     <PreferenceCategory android:title="Logs/Debug Settings"/>
 
     <SwitchPreference
-        android:defaultValue="true"
+        android:defaultValue="false"
         android:key="@string/save_image_and_file_to_storage_key"
         android:summary="@string/image_storage_details"
         android:title="@string/image_storage_titile" />

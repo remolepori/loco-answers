@@ -27,17 +27,13 @@
   -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="ui">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.GET_TASKS" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:name="ai.loko.hk.ui.MyApplication"
@@ -59,11 +55,11 @@
             </intent-filter>
         </activity>
 
-        <activity android:name="ai.loko.hk.ui.activities.ForegroundActivity" />
-
-        <activity android:name="ai.loko.hk.ui.activities.TestActivity">
-
-        </activity>
+        <!-- In a task of its own, otherwise GET ANSWER brings an open main window in front of the quiz. -->
+        <activity
+            android:name="ai.loko.hk.ui.activities.ForegroundActivity"
+            android:excludeFromRecents="true"
+            android:taskAffinity="" />
 
         <service
             android:name="ai.loko.hk.ui.services.Floating"
@@ -76,16 +72,10 @@
             android:enabled="true"
             android:exported="false" />
         <service
-            android:name="ai.loko.hk.ui.services.option4.OCRFloating4"
-
-            android:enabled="true"
-            android:exported="false" />
-        <service
             android:name="ai.loko.hk.ui.Accessibility"
             android:enabled="true"
             android:exported="true"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:process=":service">
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
@@ -97,6 +87,7 @@
 
         <activity
             android:name="ai.loko.hk.ui.activities.SettingsActivity"
+            android:configChanges="orientation|screenSize"
             android:label="@string/title_activity_settings" />
         <activity
             android:name="ai.loko.hk.ui.activities.ProfileActivity"

@@ -28,10 +28,12 @@
 
 package com.balsikandar.crashreporter.utils;
 
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 import android.text.TextUtils;
@@ -47,6 +49,9 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.io.Writer;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Locale;
 
@@ -67,9 +72,8 @@ public class CrashUtil {
 
     public static void saveCrashReport(final Throwable throwable) {
 
-        String crashReportPath = CrashReporter.getCrashReportPath();
         String filename = getCrashLogTime() + Constants.CRASH_SUFFIX + Constants.FILE_EXTENSION;
-        writeToFile(crashReportPath, filename, getStackTrace(throwable));
+        writeToFile(filename, getStackTrace(throwable));
 
         showNotification(throwable.getLocalizedMessage(), true);
     }
@@ -80,27 +84,17 @@ public class CrashUtil {
             @Override
             public void run() {
 
-                String crashReportPath = CrashReporter.getCrashReportPath();
                 final String filename = getCrashLogTime() + Constants.EXCEPTION_SUFFIX + Constants.FILE_EXTENSION;
-                writeToFile(crashReportPath, filename, getStackTrace(exception));
+                writeToFile(filename, getStackTrace(exception));
                 showNotification(exception.getLocalizedMessage(), false);
 
             }
         }).start();
     }
 
-    private static void writeToFile(String crashReportPath, String filename, String crashLog) {
+    private static void writeToFile(String filename, String crashLog) {
 
-        if (TextUtils.isEmpty(crashReportPath)) {
-            crashReportPath = getDefaultPath();
-        }
-
-        File crashDir = new File(crashReportPath);
-        if (!crashDir.exists() || !crashDir.isDirectory()) {
-            crashReportPath = getDefaultPath();
-            Log.e(TAG, "Path provided doesn't exists : " + crashDir + "\nSaving crash report at : " + getDefaultPath());
-        }
-
+        String crashReportPath = getDefaultPath();
         BufferedWriter bufferedWriter;
         try {
             bufferedWriter = new BufferedWriter(new FileWriter(
@@ -116,35 +110,38 @@ public class CrashUtil {
     }
 
     private static void showNotification(String localisedMsg, boolean isCrash) {
+        Context context = CrashReporter.getContext();
 
-        if (CrashReporter.isNotificationEnabled()) {
-            Context context = CrashReporter.getContext();
-
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(context);
-            builder.setSmallIcon(R.drawable.ic_warning_black_24dp);
-
-            Intent intent = CrashReporter.getLaunchIntent();
-            intent.putExtra(Constants.LANDING, isCrash);
-            intent.setAction(Long.toString(System.currentTimeMillis()));
-
-            PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 0);
-            builder.setContentIntent(pendingIntent);
-
-            builder.setContentTitle(context.getString(R.string.view_crash_report));
-
-            if (TextUtils.isEmpty(localisedMsg)) {
-                builder.setContentText(context.getString(R.string.check_your_message_here));
-            } else {
-                builder.setContentText(localisedMsg);
-            }
-
-            builder.setAutoCancel(true);
-            builder.setColor(ContextCompat.getColor(context, R.color.colorAccent_CrashReporter));
-
-            NotificationManager notificationManager = (NotificationManager) context.
-                    getSystemService(NOTIFICATION_SERVICE);
-            notificationManager.notify(Constants.NOTIFICATION_ID, builder.build());
+        NotificationManager notificationManager = (NotificationManager) context.
+                getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Without a sound, because handled exceptions are reported too.
+            notificationManager.createNotificationChannel(new NotificationChannel(Constants.CHANNEL_ID,
+                    context.getString(R.string.crash_reporter), NotificationManager.IMPORTANCE_LOW));
         }
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, Constants.CHANNEL_ID);
+        builder.setSmallIcon(R.drawable.ic_warning_black_24dp);
+
+        Intent intent = CrashReporter.getLaunchIntent();
+        intent.putExtra(Constants.LANDING, isCrash);
+        intent.setAction(Long.toString(System.currentTimeMillis()));
+
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, 0);
+        builder.setContentIntent(pendingIntent);
+
+        builder.setContentTitle(context.getString(R.string.view_crash_report));
+
+        if (TextUtils.isEmpty(localisedMsg)) {
+            builder.setContentText(context.getString(R.string.check_your_message_here));
+        } else {
+            builder.setContentText(localisedMsg);
+        }
+
+        builder.setAutoCancel(true);
+        builder.setColor(ContextCompat.getColor(context, R.color.colorAccent_CrashReporter));
+
+        notificationManager.notify(Constants.NOTIFICATION_ID, builder.build());
     }
 
     private static String getStackTrace(Throwable e) {
@@ -157,12 +154,17 @@ public class CrashUtil {
         return crashLog;
     }
 
-    public static String getDefaultPath() {
-        String defaultPath = CrashReporter.getContext().getExternalFilesDir(null).getAbsolutePath()
-                + File.separator + Constants.CRASH_REPORT_DIR;
+    /** @return all reports with this suffix, the newest first */
+    public static ArrayList<File> getReports(String suffix) {
+        File[] files = new File(getDefaultPath()).listFiles((dir, name) -> name.contains(suffix));
+        if (files == null) return new ArrayList<>(); // the storage is not available
+        Arrays.sort(files, Collections.reverseOrder());
+        return new ArrayList<>(Arrays.asList(files));
+    }
 
-        File file = new File(defaultPath);
-        file.mkdirs();
-        return defaultPath;
+    public static String getDefaultPath() {
+        File dir = new File(CrashReporter.getContext().getExternalFilesDir(null), Constants.CRASH_REPORT_DIR);
+        dir.mkdirs();
+        return dir.getPath();
     }
 }

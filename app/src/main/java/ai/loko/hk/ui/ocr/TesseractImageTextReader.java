@@ -28,70 +28,79 @@
 
 package ai.loko.hk.ui.ocr;
 
-
 import android.graphics.Bitmap;
+import android.os.Environment;
 
 import com.googlecode.tesseract.android.TessBaseAPI;
 
-import java.util.ArrayList;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.net.URLConnection;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
-import ai.loko.hk.ui.constants.Constant;
 import ai.loko.hk.ui.utils.Logger;
+import ai.loko.hk.ui.utils.Utils;
 
-public class TesseractImageTextReader {
+/** Text recognition with Tesseract. */
+public class TesseractImageTextReader implements TextReader {
 
-    private static volatile TessBaseAPI api;
-    //  private static volatile TesseractImageTextReader INSTANCE;
+    private static final String FOLDER = Environment.getExternalStorageDirectory() + "/tesseract4/";
+    private static final int TIMEOUT_MS = 15_000;
 
-    public static TesseractImageTextReader geInstance(String path,String language) {
-        api = new TessBaseAPI();
-        api.init(path, language);
-        api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO_OSD);
-        return new TesseractImageTextReader();
+    private final TessBaseAPI api = new TessBaseAPI();
+    private boolean ready;
+
+    /** @param type of the data like in the settings: fast, standard or best */
+    public TesseractImageTextReader(String type, String language) {
+        try {
+            ready = api.init(FOLDER + type, language);
+            if (ready) {
+                api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO_OSD);
+            } else {
+                // Broken, for example a download of an old version that stopped. The settings load it again.
+                dataFile(type, language).delete();
+            }
+        } catch (IllegalArgumentException e) { // the folder does not exist
+            Logger.logException(e);
+        }
     }
 
-    public String[] getTextFromBitmap(Bitmap src) {
+    /** The file that Tesseract needs to read a language. */
+    public static File dataFile(String type, String language) {
+        return new File(FOLDER + type + "/tessdata/" + language + ".traineddata");
+    }
 
-        api.setImage(src);
-        String textOnImage;
-
-        try {
-            textOnImage = api.getUTF8Text();
-
-        } catch (Exception e) {
-            Logger.logException(e);
-            return new String[]{"Scan Failed: WTF: Must be submitted to developer!"};
+    public static void downloadData(String type, String language) throws IOException {
+        String repository = type.equals("standard") ? "tessdata" : "tessdata_" + type;
+        URLConnection connection = new URL("https://raw.githubusercontent.com/tesseract-ocr/"
+                + repository + "/4.0.0/" + language + ".traineddata").openConnection();
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        try (InputStream in = connection.getInputStream()) {
+            Utils.saveAtomically(in, dataFile(type, language));
         }
+    }
 
-        if (textOnImage == null) {
-            return new String[]{"Scan Failed: No Text on screen!"};
-        }
+    @Override
+    public synchronized boolean isReady() {
+        return ready;
+    }
 
-        //RTL language should be implemented other way
-        //char rleChar = (char)0x202B;
+    @Override
+    public synchronized List<String> read(Bitmap image) {
+        if (!ready) return Collections.emptyList();
+        api.setImage(image);
+        String text = api.getUTF8Text();
+        return text == null ? Collections.<String>emptyList() : Arrays.asList(text.split("\n"));
+    }
 
-        String[] textOnScreenArray = textOnImage.split("\n");
-        ArrayList<String> textOnScreen = new ArrayList<>();
-
-        for (String s : textOnScreenArray) {
-            if (!s.equals("")) {
-                textOnScreen.add(s);
-            }
-        }
-        int lineCount = textOnScreen.size();
-        if (lineCount > 3) {
-            StringBuilder question = new StringBuilder();
-            for (int i = 0; i < lineCount - 3; i++) {
-                question.append(textOnScreen.get(i));
-            }
-            return new String[]{question.toString(), textOnScreen.get(lineCount - 3), textOnScreen.get(lineCount - 2), textOnScreen.get(lineCount - 1), textOnImage};
-        } else {
-            StringBuilder question = new StringBuilder();
-            for (int i = 0; i < lineCount; i++) {
-                question.append(textOnScreen.get(i));
-            }
-            return new String[]{"Scan Failed: Could not read all options\n" + question};
-        }
-
+    @Override
+    public synchronized void close() {
+        ready = false;
+        api.recycle();
     }
 }

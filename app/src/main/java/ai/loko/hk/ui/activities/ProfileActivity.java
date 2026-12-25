@@ -29,8 +29,6 @@
 package ai.loko.hk.ui.activities;
 
 import android.Manifest;
-import android.app.ActivityManager;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.projection.MediaProjectionManager;
@@ -39,9 +37,7 @@ import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import com.google.android.material.snackbar.Snackbar;
 import androidx.core.app.ActivityCompat;
@@ -52,35 +48,33 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.ItemTouchHelper;
-import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 import ai.loko.hk.ui.adapters.ProfileAdapter;
 import ai.loko.hk.ui.constants.Constant;
-import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.db.AppDatabase;
 import ai.loko.hk.ui.db.ProfileEntity;
 import ai.loko.hk.ui.listeners.ListItemSwipeListener;
 import ai.loko.hk.ui.listeners.ListItemTouchListener;
-import ai.loko.hk.ui.model.Profile;
 import ai.loko.hk.ui.ocr.MediaProjectionHelper;
 import ai.loko.hk.ui.ocr.Points;
 import ai.loko.hk.ui.services.OCRFloating;
-import ai.loko.hk.ui.services.option4.OCRFloating4;
 import cn.pedant.SweetAlert.SweetAlertDialog;
 import ui.R;
 
-@RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
 public class ProfileActivity extends AppCompatActivity implements ListItemSwipeListener.RecyclerItemTouchHelperListener {
 
-    private static final int CODE_FOR_CROP = 272;
+    static final int CODE_FOR_CROP = 272;
+    /** For all access to the database, so that nothing overtakes. The check for updates can block the queue of AsyncTask. */
+    static final Executor DATABASE_QUEUE = Executors.newSingleThreadExecutor();
     private static final int storageReadPermission = 412;
-    private final String TAG = "ProfileActivity";
-    List<Profile> profiles = new ArrayList<>();
+    final List<ProfileEntity> profiles = new ArrayList<>();
 
     private CoordinatorLayout coordinatorLayout;
 
@@ -88,7 +82,6 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
     private ProfileAdapter mProfileAdapter;
 
     private AppDatabase db;
-    private MediaProjectionManager mMediaProjectionManager;
     private Intent mScreenshotIntent;
 
     private void takeNecessaryPermission() {
@@ -126,10 +119,8 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
 
         takeNecessaryPermission();
 
-        if (Data.IS_THIS_REQUEST_FOR_OPTION_FOUR)
-            mScreenshotIntent = new Intent(this, OCRFloating4.class);
-        else
-            mScreenshotIntent = new Intent(this, OCRFloating.class);
+        mScreenshotIntent = new Intent(this, OCRFloating.class)
+                .putExtra(OCRFloating.EXTRA_OPTION_COUNT, getIntent().getIntExtra(OCRFloating.EXTRA_OPTION_COUNT, 3));
 
         mRecyclerView = findViewById(R.id.recycler_view);
         mProfileAdapter = new ProfileAdapter(getApplicationContext(), profiles);
@@ -137,22 +128,13 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
         mRecyclerView.setLayoutManager(mLayoutManager);
         mRecyclerView.setItemAnimator(new DefaultItemAnimator());
         mRecyclerView.addItemDecoration(new DividerItemDecoration(this, LinearLayoutManager.VERTICAL));
-        mRecyclerView.addOnItemTouchListener(new ListItemTouchListener(getApplicationContext(), mRecyclerView, new ListItemTouchListener.ClickListener() {
-            @Override
-            public void onClick(View view, int position) {
-                Profile profile = profiles.get(position);
-                Points.X1 = profile.getX1();
-                Points.X2 = profile.getX2();
-                Points.Y1 = profile.getY1();
-                Points.Y2 = profile.getY2();
-                startOCR();
-            }
-
-            @Override
-            public void onLongClick(View view, int position) {
-                // long click is not supported yet
-                // Toast.makeText(ProfileActivity.this, position + "long clicked", Toast.LENGTH_SHORT).show();
-            }
+        mRecyclerView.addOnItemTouchListener(new ListItemTouchListener(getApplicationContext(), mRecyclerView, (view, position) -> {
+            ProfileEntity profile = profiles.get(position);
+            Points.X1 = profile.getX1();
+            Points.X2 = profile.getX2();
+            Points.Y1 = profile.getY1();
+            Points.Y2 = profile.getY2();
+            startOCR();
         }));
 
         ItemTouchHelper.SimpleCallback itemSimpleCallback = new ListItemSwipeListener(0, ItemTouchHelper.LEFT, this);
@@ -166,10 +148,8 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
 
     private void startOCR() {
         if (canOverdraw()) {
-            if (!isServiceRunning(OCRFloating.class)) {
-                mMediaProjectionManager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
-                startActivityForResult(mMediaProjectionManager.createScreenCaptureIntent(), Constant.CODE_FOR_SCREEN_CAPTURE);
-            }
+            MediaProjectionManager manager = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+            startActivityForResult(manager.createScreenCaptureIntent(), Constant.CODE_FOR_SCREEN_CAPTURE);
         } else {
             requestOverlayPermission();
         }
@@ -183,31 +163,20 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
             case CODE_FOR_CROP: {
                 float[] points = data.getFloatArrayExtra(Constant.CLIP_POINTS);
                 String name = data.getStringExtra(Constant.PROFILE_NAME);
-                insertDataToDB(new ProfileEntity(1, name, points[0], points[1], points[2], points[3]));
+                ProfileEntity profile = new ProfileEntity(0, name, points[0], points[1], points[2], points[3]);
+                insertDataToDB(profile);
                 new SweetAlertDialog(ProfileActivity.this, SweetAlertDialog.SUCCESS_TYPE).setTitleText("Image Cropped").setConfirmText("Ok").show();
-                profiles.add(new Profile(name, points[0], points[1], points[2], points[3]));
+                profiles.add(profile);
                 mProfileAdapter.notifyDataSetChanged();
                 break;
             }
             case Constant.CODE_FOR_SCREEN_CAPTURE: {
-                MediaProjectionHelper.setMediaProjectionManager(mMediaProjectionManager);
                 MediaProjectionHelper.setScreenshotPermission(data);
+                // A running overlay would keep its old profile and number of options.
+                stopService(mScreenshotIntent);
                 startService(mScreenshotIntent);
                 finish();
                 break;
-            }
-        }
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-        switch (requestCode) {
-            case storageReadPermission: {
-                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-
-                } else {
-                    finish();
-                }
             }
         }
     }
@@ -225,43 +194,22 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
         }
     }
 
-    private boolean isServiceRunning(Class<?> serviceClass) {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (serviceClass.getName().equals(service.service.getClassName())) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private Profile getProfileForView(ProfileEntity profileEntity) {
-        return new Profile(profileEntity.getName(), profileEntity.getX1(), profileEntity.getY1(), profileEntity.getX2(), profileEntity.getY2());
-    }
-
-    private ProfileEntity profileFromEntity(Profile deletedProfile) {
-        return new ProfileEntity(1, deletedProfile.getName(), deletedProfile.getX1(), deletedProfile.getY1(), deletedProfile.getX2(), deletedProfile.getY2());
-    }
-
     @Override
     public void onSwiped(RecyclerView.ViewHolder viewHolder, int direction, int position) {
         if (viewHolder instanceof ProfileAdapter.MyViewHolder) {
             final int deletedIndex = viewHolder.getAdapterPosition();
-            final Profile deletedProfile = profiles.get(deletedIndex);
+            final ProfileEntity deletedProfile = profiles.get(deletedIndex);
 
-            String name = deletedProfile.getName();
-            final ProfileEntity deletedEntity = profileFromEntity(deletedProfile);
-            // deletedEntity.setUid()
             mProfileAdapter.removeProfile(deletedIndex);
+            DATABASE_QUEUE.execute(() -> db.profileDAO().delete(deletedProfile));
 
-            deleteDataFromDB(deletedEntity);
-
-            Snackbar snackbar = Snackbar.make(coordinatorLayout, name + " removed from list", Snackbar.LENGTH_LONG);
+            Snackbar snackbar = Snackbar.make(coordinatorLayout, deletedProfile.getName() + " removed from list", Snackbar.LENGTH_LONG);
             snackbar.setAction("UNDO", new View.OnClickListener() {
                 @Override
                 public void onClick(View view) {
+                    if (profiles.contains(deletedProfile)) return; // a double tap
                     mProfileAdapter.restoreProfile(deletedProfile, deletedIndex);
-                    insertDataToDB(deletedEntity);
+                    insertDataToDB(deletedProfile);
                 }
             });
             snackbar.show();
@@ -270,44 +218,21 @@ public class ProfileActivity extends AppCompatActivity implements ListItemSwipeL
     }
 
     private void setUpDataFromDB() {
-        new AsyncTask<Void, Void, Void>() {
+        new AsyncTask<Void, Void, List<ProfileEntity>>() {
             @Override
-            protected Void doInBackground(Void... voids) {
-                List<ProfileEntity> profileEntities = db.profileDAO().getAll();
-                for (ProfileEntity profileEntity : profileEntities) {
-                    // if (profileEntity.getUid() != 0)
-                    profiles.add(getProfileForView(profileEntity));
-                }
-                return null;
+            protected List<ProfileEntity> doInBackground(Void... voids) {
+                return db.profileDAO().getAll();
             }
 
             @Override
-            protected void onPostExecute(Void aVoid) {
+            protected void onPostExecute(List<ProfileEntity> savedProfiles) {
+                profiles.addAll(savedProfiles);
                 mProfileAdapter.notifyDataSetChanged();
             }
-        }.execute();
+        }.executeOnExecutor(DATABASE_QUEUE);
     }
 
-    private void insertDataToDB(final ProfileEntity profileEntity) {
-        new Thread() {
-            @Override
-            public void run() {
-                db.profileDAO().insert(profileEntity);
-            }
-        }.start();
+    private void insertDataToDB(final ProfileEntity profile) {
+        DATABASE_QUEUE.execute(() -> profile.setUid((int) db.profileDAO().insert(profile)));
     }
-
-    private void deleteDataFromDB(final ProfileEntity profileEntity) {
-        new Thread() {
-            @Override
-            public void run() {
-                final int uid1 = db.profileDAO().getPrimaryKey(profileEntity.getY1());
-                Log.d(TAG, "deleteDataFromDB: " + uid1);
-                profileEntity.setUid(uid1);
-                db.profileDAO().deleteBY_UID(uid1);
-                //db.profileDAO().delete(profileEntity);
-            }
-        }.start();
-    }
-
 }

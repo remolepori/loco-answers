@@ -31,29 +31,19 @@ package ai.loko.hk.ui;
 import android.app.Application;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.content.Context;
 import android.os.Build;
-
-import androidx.multidex.MultiDex;
 
 import com.balsikandar.crashreporter.CrashReporter;
 
-import ai.loko.hk.ui.constants.Constant;
-import ai.loko.hk.ui.utils.SpUtil;
+import ai.loko.hk.ui.data.Data;
 
 public class MyApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        SpUtil.getInstance().init(this);
-        CrashReporter.initialize(this, Constant.PATH_TO_ERRORS);
+        CrashReporter.initialize(this);
+        Data.load(this);
         notificationChannel();
-    }
-
-    @Override
-    protected void attachBaseContext(Context base) {
-        super.attachBaseContext(base);
-        MultiDex.install(this);
     }
 
     private void notificationChannel() {

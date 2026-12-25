@@ -29,43 +29,27 @@
 package ai.loko.hk.ui;
 
 import android.Manifest;
-import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.preference.PreferenceManager;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
-import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
-import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
 
 import com.github.javiersantos.appupdater.AppUpdater;
 import com.github.javiersantos.appupdater.enums.UpdateFrom;
-import com.nightonke.boommenu.BoomButtons.ButtonPlaceEnum;
-import com.nightonke.boommenu.BoomButtons.HamButton;
-import com.nightonke.boommenu.BoomButtons.OnBMClickListener;
-import com.nightonke.boommenu.BoomMenuButton;
-import com.nightonke.boommenu.ButtonEnum;
-import com.nightonke.boommenu.Piece.PiecePlaceEnum;
-
-import java.io.File;
-import java.io.IOException;
 
 import ai.loko.hk.ui.activities.ProfileActivity;
 import ai.loko.hk.ui.activities.SettingsActivity;
@@ -73,8 +57,6 @@ import ai.loko.hk.ui.constants.Constant;
 import ai.loko.hk.ui.data.Data;
 import ai.loko.hk.ui.services.Floating;
 import ai.loko.hk.ui.services.OCRFloating;
-import ai.loko.hk.ui.services.option4.OCRFloating4;
-import ai.loko.hk.ui.utils.Logger;
 import cn.pedant.SweetAlert.SweetAlertDialog;
 import ui.BuildConfig;
 import ui.R;
@@ -84,7 +66,6 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int REQUEST_CODE_STORAGE_PERMISSION = 153;
     private final Handler mHandler = new Handler();
-    SharedPreferences sharedPref;
     private Intent mFloatingIntent;
     private Button mOverlayPermmissionBtn, mAccessibilityPermissionBtn, startStopBtnLegacy, ocrBtn;
     private Button mOCRBtn4;
@@ -94,7 +75,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.new_launcher);
-        setupActionBar();
 
         mFloatingIntent = new Intent(MainActivity.this, Floating.class);
         takeStoragePermission();
@@ -107,8 +87,6 @@ public class MainActivity extends AppCompatActivity {
 
         mOCRBtn4 = findViewById(R.id.ocr_btn5_4);
 
-        sharedPref = PreferenceManager.getDefaultSharedPreferences(this);
-
         startStopBtnLegacy.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -119,42 +97,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            ocrBtn.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    if (isServiceRunning(OCRFloating.class)) {
-                        stopService(new Intent(MainActivity.this, OCRFloating.class));
-                    } else if (isNetworkAvailable()) {
-                        Data.IS_THIS_REQUEST_FOR_OPTION_FOUR = false;
-                        startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-                    } else {
-                        showAlertNetworkNotAvailable();
-                    }
-                }
-            });
-
-
-            mOCRBtn4.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (isServiceRunning(OCRFloating4.class)) {
-                        Data.IS_THIS_REQUEST_FOR_OPTION_FOUR = false;
-                        stopService(new Intent(MainActivity.this, OCRFloating4.class));
-                    } else if (isNetworkAvailable()) {
-                        Data.IS_THIS_REQUEST_FOR_OPTION_FOUR = true;
-                        startActivity(new Intent(MainActivity.this, ProfileActivity.class));
-                    } else {
-                        showAlertNetworkNotAvailable();
-
-                    }
-                }
-            });
-
-        } else {
-            ocrBtn.setVisibility(View.GONE);
-            mOCRBtn4.setVisibility(View.GONE);
-        }
+        ocrBtn.setOnClickListener(view -> toggleOcr(3));
+        mOCRBtn4.setOnClickListener(view -> toggleOcr(4));
 
         givePermission();
 
@@ -164,18 +108,26 @@ public class MainActivity extends AppCompatActivity {
     private void checkForUpdates() {
         new AppUpdater(this)
                 .setUpdateFrom(UpdateFrom.JSON)
-                .setUpdateJSON("https://raw.githubusercontent.com/SubhamTyagi/loco-answers/master/update-changelog.json")
+                .setUpdateJSON("https://raw.githubusercontent.com/remolepori/loco-answers/master/update-changelog.json")
                 .start();
+    }
+
+    private void toggleOcr(int optionCount) {
+        if (OCRFloating.runningOptionCount == optionCount) {
+            stopService(new Intent(this, OCRFloating.class));
+            showOcrButtons(0);
+        } else if (isNetworkAvailable()) {
+            startActivity(new Intent(this, ProfileActivity.class).putExtra(OCRFloating.EXTRA_OPTION_COUNT, optionCount));
+        } else {
+            showAlertNetworkNotAvailable();
+        }
     }
 
     private void takeStoragePermission() {
         ActivityCompat.requestPermissions(this,
                 new String[]{
                         Manifest.permission.READ_EXTERNAL_STORAGE,
-                        Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                        Manifest.permission.SYSTEM_ALERT_WINDOW,
-                        Manifest.permission.INTERNET,
-                        Manifest.permission.GET_TASKS
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
                 },
                 REQUEST_CODE_STORAGE_PERMISSION);
     }
@@ -198,7 +150,7 @@ public class MainActivity extends AppCompatActivity {
 
     public void startFloatingWindow() {
 
-        if (isServiceRunning(Floating.class)) {
+        if (Floating.question != null) {
             startStopBtnLegacy.setText(R.string.start);
             startStopBtnLegacy.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
             stopService(mFloatingIntent);
@@ -226,61 +178,27 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void setupActionBar() {
-        ActionBar mActionBar = getSupportActionBar();
-        if (mActionBar == null) throw new AssertionError();
-        mActionBar.setDisplayShowHomeEnabled(false);
-        mActionBar.setDisplayShowTitleEnabled(false);
-        LayoutInflater mInflater = LayoutInflater.from(this);
-
-        View actionBar = mInflater.inflate(R.layout.actionbar, null);
-        TextView mTitleTextView = actionBar.findViewById(R.id.title_text);
-        mTitleTextView.setText(R.string.app_name);
-        mActionBar.setCustomView(actionBar);
-        mActionBar.setDisplayShowCustomEnabled(true);
-        ((Toolbar) actionBar.getParent()).setContentInsetsAbsolute(0, 0);
-
-        BoomMenuButton rightBmb = actionBar.findViewById(R.id.action_bar_right_bmb);
-
-        rightBmb.setButtonEnum(ButtonEnum.Ham);
-        rightBmb.setPiecePlaceEnum(PiecePlaceEnum.HAM_4);
-        rightBmb.setButtonPlaceEnum(ButtonPlaceEnum.HAM_4);
-
-        rightBmb.addBuilder(new HamButton.Builder().normalImageRes(R.drawable.ic_settings_black_24dp).subNormalText("Common Settings related to App,Search Engine").normalText("Settings").listener(new OnBMClickListener() {
-            @Override
-            public void onBoomButtonClick(int index) {
-                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-            }
-        }));
-
-        rightBmb.addBuilder(new HamButton.Builder().normalImageRes(R.drawable.ic_help_white_24dp).subNormalText("If you are getting any error than get online help").normalText("Help Me").listener(new OnBMClickListener() {
-            @Override
-            public void onBoomButtonClick(int index) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SubhamTyagi/loco-answers/HELP.md")));
-            }
-        }));
-        rightBmb.addBuilder(new HamButton.Builder().normalImageRes(R.drawable.ic_info_white_24dp).normalText("About").subNormalText("About me").listener(new OnBMClickListener() {
-            @Override
-            public void onBoomButtonClick(int index) {
-                about();
-            }
-        }));
-        rightBmb.addBuilder(new HamButton.Builder().normalImageRes(R.drawable.ic_directions_run_black_24dp).subNormalText("Click here to go to github release page").normalText("Update.").listener(new OnBMClickListener() {
-            @Override
-            public void onBoomButtonClick(int index) {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SubhamTyagi/loco-answers/releases/")));
-            }
-        }));
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main_menu, menu);
+        return true;
     }
 
-    private boolean isServiceRunning(Class<?> serviceClass) {
-        ActivityManager manager = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (serviceClass.getName().equals(service.service.getClassName())) {
-                return true;
-            }
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.menu_settings) {
+            startActivity(new Intent(this, SettingsActivity.class));
+        } else if (id == R.id.menu_help) {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/remolepori/loco-answers/blob/master/HELP.md")));
+        } else if (id == R.id.menu_about) {
+            about();
+        } else if (id == R.id.menu_update) {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/remolepori/loco-answers/releases/")));
+        } else {
+            return super.onOptionsItemSelected(item);
         }
-        return false;
+        return true;
     }
 
     public boolean isAccessibilityEnabled() {
@@ -317,7 +235,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void giveOverlayPermission() {
-        //&& !SearchSettings.canDrawOverlays(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()));
             startActivityForResult(intent, Constant.CODE_DRAW_OVER_OTHER_APP_PERMISSION);
@@ -344,24 +261,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
-
-        if (sharedPref.getBoolean(getString(R.string.custom_search_engine), false))
-            Data.BASE_SEARCH_URL = sharedPref.getString(getString(R.string.custom_search_engine_url), "https://www.google.com/search?q=");
-        else
-            Data.BASE_SEARCH_URL = sharedPref.getString(getString(R.string.search_engine_key), "https://www.google.com/search?q=");
-
-        Data.GRAYSCALE_IAMGE_FOR_OCR = sharedPref.getBoolean(getString(R.string.grayscale_image_ocr), false);
-        Data.ENLARGE_IMAGE_FOR_OCR = sharedPref.getBoolean(getString(R.string.enlarge_image_key), false);
-
-        Data.IMAGE_LOGS_STORAGE = sharedPref.getBoolean(getString(R.string.save_image_and_file_to_storage_key), true);
-        Data.IS_TESSERACT_OCR_USE = sharedPref.getBoolean(getString(R.string.tesseract_key), false);
-        Data.FAST_MODE_FOR_OCR = sharedPref.getBoolean(getString(R.string.fast_mode_key), false);
-
-        if (Data.IS_TESSERACT_OCR_USE) {
-            Data.TESSERACT_LANGUAGE = sharedPref.getString(getString(R.string.language_for_tesseract), "eng");
-            Data.TESSERACT_DATA = sharedPref.getString(getString(R.string.tess_training_data_source), "fast");
-        }
-
+        Data.load(this);
         setButtonsColorsAndText();
         super.onResume();
     }
@@ -381,28 +281,24 @@ public class MainActivity extends AppCompatActivity {
             mAccessibilityPermissionBtn.setBackgroundColor(getResources().getColor(R.color.btnred));
         }
 
-        if (isServiceRunning(Floating.class)) {
+        if (Floating.question != null) {
             startStopBtnLegacy.setText(R.string.stop);
             startStopBtnLegacy.setBackgroundColor(getResources().getColor(R.color.btnred));
         } else {
             startStopBtnLegacy.setText(R.string.start);
             startStopBtnLegacy.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
         }
-        if (isServiceRunning(OCRFloating.class)) {
-            ocrBtn.setText(R.string.ocr_btn_txt_stop);
-            ocrBtn.setBackgroundColor(getResources().getColor(R.color.btnred));
-        } else {
-            ocrBtn.setText(R.string.ocr_btn_txt);
-            ocrBtn.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
-        }
+        showOcrButtons(OCRFloating.runningOptionCount);
+    }
 
-        if (isServiceRunning(OCRFloating4.class)) {
-            mOCRBtn4.setText(R.string.ocr_btn_txt_stop);
-            mOCRBtn4.setBackgroundColor(getResources().getColor(R.color.btnred));
-        } else {
-            mOCRBtn4.setText(R.string.ocr_btn_txt_4);
-            mOCRBtn4.setBackgroundColor(getResources().getColor(android.R.color.holo_green_dark));
-        }
+    private void showOcrButtons(int runningOptionCount) {
+        showOcrButton(ocrBtn, runningOptionCount == 3, R.string.ocr_btn_txt);
+        showOcrButton(mOCRBtn4, runningOptionCount == 4, R.string.ocr_btn_txt_4);
+    }
+
+    private void showOcrButton(Button button, boolean running, int startText) {
+        button.setText(running ? R.string.ocr_btn_txt_stop : startText);
+        button.setBackgroundColor(getResources().getColor(running ? R.color.btnred : android.R.color.holo_green_dark));
     }
 
     private void about() {
@@ -413,7 +309,6 @@ public class MainActivity extends AppCompatActivity {
                 .setConfirmClickListener(new SweetAlertDialog.OnSweetClickListener() {
                     @Override
                     public void onClick(SweetAlertDialog sweetAlertDialog) {
-                        //startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SubhamTyagi/loco-answers/releases/")));
                         sweetAlertDialog.dismissWithAnimation();
                     }
                 }).show();
@@ -438,28 +333,5 @@ public class MainActivity extends AppCompatActivity {
                         sweetAlertDialog.dismissWithAnimation();
                     }
                 }).show();
-    }
-
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
-
-        if (requestCode == REQUEST_CODE_STORAGE_PERMISSION) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                new File(Constant.PATH).mkdirs();
-                new File(Constant.PATH_TO_ERRORS).mkdirs();
-                new File(Constant.PATH_OF_TESSERACT_DATA_STANDARD).mkdirs();
-                new File(Constant.PATH_OF_TESSERACT_DATA_FAST).mkdirs();
-                new File(Constant.PATH_OF_TESSERACT_DATA_BEST).mkdirs();
-
-                try {
-                    new File(Constant.PATH, ".nomedia").createNewFile();
-                } catch (IOException e) {
-                    Logger.logException(e);
-                }
-            } else {
-                finish();
-            }
-        }
-
     }
 }

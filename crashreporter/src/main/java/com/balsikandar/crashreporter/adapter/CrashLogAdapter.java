@@ -73,13 +73,6 @@ public class CrashLogAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolde
         return crashFileList.size();
     }
 
-
-    public void updateList(ArrayList<File> allCrashLogs) {
-        crashFileList = allCrashLogs;
-        notifyDataSetChanged();
-    }
-
-
     private class CrashLogViewHolder extends RecyclerView.ViewHolder {
         private TextView textViewMsg, messageLogTime;
 

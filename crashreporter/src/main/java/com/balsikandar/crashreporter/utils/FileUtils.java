@@ -41,8 +41,6 @@ import java.io.IOException;
 
 public class FileUtils {
 
-    public static final String TAG = FileUtils.class.getSimpleName();
-
     private FileUtils() {
         //this class is not publicly instantiable
     }
@@ -78,43 +76,6 @@ public class FileUtils {
 
     public static boolean exists(File file) {
         return file != null && file.exists();
-    }
-
-    public static String cleanPath(String absPath) {
-        if (TextUtils.isEmpty(absPath)) {
-            return absPath;
-        }
-        try {
-            File file = new File(absPath);
-            absPath = file.getCanonicalPath();
-        } catch (Exception e) {
-
-        }
-        return absPath;
-    }
-
-    public final static String getParent(File file) {
-        return file == null ? null : file.getParent();
-    }
-
-    public final static String getParent(String absPath) {
-        if (TextUtils.isEmpty(absPath)) {
-            return null;
-        }
-        absPath = cleanPath(absPath);
-        File file = new File(absPath);
-        return getParent(file);
-    }
-
-    public static boolean deleteFiles(String directoryPath) {
-        String directoryToDelete;
-        if (!TextUtils.isEmpty(directoryPath)) {
-            directoryToDelete = directoryPath;
-        } else {
-            directoryToDelete = CrashUtil.getDefaultPath();
-        }
-
-        return delete(directoryToDelete);
     }
 
     public static String readFirstLineFromFile(File file) {

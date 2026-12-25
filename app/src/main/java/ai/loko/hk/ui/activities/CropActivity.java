@@ -30,7 +30,7 @@ package ai.loko.hk.ui.activities;
 
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.graphics.RectF;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
@@ -40,8 +40,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.Toast;
 
-import com.theartofdev.edmodo.cropper.CropImageView;
+import com.canhub.cropper.CropImageView;
 
 import java.io.File;
 
@@ -63,14 +64,13 @@ public class CropActivity extends AppCompatActivity {
             @Override
             public void onClick(View view) {
 
-                RectF rect2 = mCropImageView.getCropWindowRect();
-
-                //float[] points = {rect.left, rect.top, rect.right, rect.bottom};
-                float[] points = {rect2.left, rect2.top, rect2.right, rect2.bottom};
-
-                //Log.d("CropActivity", "onClick: point are=" + points[0] + ", " + points[1] + ", " + points[2] + ", " + points[3]);
-                //Log.d("CropActivity", "onClick: 0:rect points are" + rect.left + " ," + rect.top + " ," + rect.right + " ," + rect.bottom);
-                // Log.d("CropActivity", "onClick: 2:rect points are" + rect2.left + " ," + rect2.top + " ," + rect2.right + " ," + rect2.bottom);
+                // Relative to the image, not to the view, which can show it smaller.
+                Rect rect = mCropImageView.getCropRect();
+                if (rect == null) {
+                    Toast.makeText(CropActivity.this, R.string.no_image_selected, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                float[] points = {rect.left, rect.top, rect.right, rect.bottom};
 
                 final Intent backData = new Intent();
                 backData.putExtra(Constant.CLIP_POINTS, points);
@@ -92,7 +92,10 @@ public class CropActivity extends AppCompatActivity {
 
             }
         });
-        startActivityForResult(getImageUri(), IMAGE_PIC_INTENT_CODE);
+        // After a rotation the view brings back its image.
+        // shortcut: not one that is still loading, the user has to go back and pick it again.
+        // Save its address in onSaveInstanceState if that happens often.
+        if (savedInstanceState == null) startActivityForResult(getImageUri(), IMAGE_PIC_INTENT_CODE);
     }
 
     @Override
@@ -103,7 +106,6 @@ public class CropActivity extends AppCompatActivity {
                 case IMAGE_PIC_INTENT_CODE: {
                     Uri imageUri = getPickImageResultUri(data);
                     mCropImageView.setImageUriAsync(imageUri);
-                    //Toast.makeText(this, "Please select valid screenshot", Toast.LENGTH_SHORT).show();
                 }
             }
         }

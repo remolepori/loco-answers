@@ -17,19 +17,6 @@ public class MediaProjectionHelper {
      * The constant screenshotPermission.
      */
     public static Intent screenshotPermission;
-    //private static int resultCodeForPermission;
-    private static MediaProjectionManager mediaProjectionManager;
-    private static MediaProjection mMediaProjection;
-
-
-    /**
-     * Sets media projection manager.
-     *
-     * @param mediaProjectionManager the media projection manager
-     */
-    public static void setMediaProjectionManager(MediaProjectionManager mediaProjectionManager) {
-        MediaProjectionHelper.mediaProjectionManager = mediaProjectionManager;
-    }
 
     /**
      * Sets screenshot permission.
@@ -49,12 +36,7 @@ public class MediaProjectionHelper {
     @TargetApi(Build.VERSION_CODES.LOLLIPOP)
     protected static MediaProjection getMediaProjection(Context context){
         MediaProjectionManager mgr= (MediaProjectionManager) context.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-        if(mMediaProjection!=null){
-            mMediaProjection.stop();
-            mMediaProjection=null;
-        }
-        mMediaProjection = mgr.getMediaProjection(Activity.RESULT_OK, (Intent) screenshotPermission.clone());
-        return mMediaProjection;
+        return mgr.getMediaProjection(Activity.RESULT_OK, (Intent) screenshotPermission.clone());
     }
 
 }

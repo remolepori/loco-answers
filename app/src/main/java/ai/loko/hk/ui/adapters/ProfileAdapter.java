@@ -39,16 +39,16 @@ import android.widget.TextView;
 
 import java.util.List;
 
-import ai.loko.hk.ui.model.Profile;
+import ai.loko.hk.ui.db.ProfileEntity;
 import ui.R;
 
 public class ProfileAdapter extends RecyclerView.Adapter<ProfileAdapter.MyViewHolder> {
 
-    private List<Profile> profileList;
+    private List<ProfileEntity> profileList;
 
     private Context context;
 
-    public ProfileAdapter(Context context, List<Profile> profileList) {
+    public ProfileAdapter(Context context, List<ProfileEntity> profileList) {
         this.profileList = profileList;
         this.context = context;
     }
@@ -62,7 +62,7 @@ public class ProfileAdapter extends RecyclerView.Adapter<ProfileAdapter.MyViewHo
 
     @Override
     public void onBindViewHolder(@NonNull MyViewHolder holder, int i) {
-        Profile profile = profileList.get(i);
+        ProfileEntity profile = profileList.get(i);
         holder.profileName.setText(profile.getName());
         holder.profileX1.setText(Float.toString(profile.getX1()));
         holder.profileX2.setText(Float.toString(profile.getX2()));
@@ -80,7 +80,7 @@ public class ProfileAdapter extends RecyclerView.Adapter<ProfileAdapter.MyViewHo
         notifyItemRemoved(position);
     }
 
-    public void restoreProfile(Profile profile, int position) {
+    public void restoreProfile(ProfileEntity profile, int position) {
         profileList.add(position, profile);
         notifyItemInserted(position);
     }
