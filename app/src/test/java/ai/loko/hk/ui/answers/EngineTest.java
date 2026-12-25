@@ -244,6 +244,7 @@ public class EngineTest {
     public void wordsCountIfNoOptionIsThereAsAWhole() {
         assertEquals(1, engine("says rowling", "", "who wrote it?", "Dan Brown", "J.K. Rowling", "Stephen King").search());
         assertEquals(Engine.NO_ANSWER, engine("my dog", "", "which song?", "Where Is My Mind", "Rusty Cage", "Muse").search());
+        assertEquals(Engine.NO_ANSWER, engine("2 or 2", "", "how many?", "1", "2", "").search());
     }
 
     @Test

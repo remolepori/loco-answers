@@ -55,7 +55,7 @@ class Score {
     Score(String text, String question, List<String> options) {
         // Without digits the words themselves are asked for: "What is French for four?"
         if (options.toString().matches(".*\\d.*")) {
-            options = Arrays.asList(unifyNumbers(String.join("\n", options)).split("\n"));
+            options = Arrays.asList(unifyNumbers(String.join("\n", options)).split("\n", -1));
             text = onlyNumbersOfNoun(unifyNumbers(text), question, options);
         }
         int n = options.size();
